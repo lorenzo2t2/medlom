@@ -1,10 +1,10 @@
 {
- "versionCode": 136,
- "versionName": "0.58.0",
+ "versionCode": 137,
+ "versionName": "0.58.1",
  "apk": "MedLoM.apk",
- "size": 39832606,
- "sha256": "4fbf33f08063d2f619147fb8b4502da479959306ae007bc9d9912d1479fd153b",
+ "size": 39849944,
+ "sha256": "fd3b41a4531493d4d613b517f24ad2e4f312db8803e723de6bed76c3fdc317a2",
  "notes": [
-  "Más ajustes: sección Plano (pared inclinada, restos de esquina, redondeo, tolerancia de cierre, altura por defecto, medidas habituales, detector, foto torcida, guía de cámara), destino tras la foto, orientación, botones grandes, prefijo de archivo y opciones del PDF del plano. Todo viene con los valores de siempre"
+  "seguridad: jsPDF 3.0.3, política de seguridad de contenido (CSP) y cierre de CORS en descargas internas"
  ]
 }
