@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.58.1";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.58.2";</script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head><body>
 <title>MedLoM</title>
@@ -2070,7 +2070,7 @@ async function previewExport(blob,fname,entries,clean){
     }
   }catch(e){}
   const m=openModal(`<div class="sheet preview-sheet"><h2>Vista previa</h2>
-    <p class="txt"><b>${esc(fname)}</b> · ${mb} MB${isPdf?` · ${entries.length} ${entries.length===1?'página aprox.':'fotos'} en PDF`:''}</p>
+    <p class="txt"><b>${esc(fname)}</b> · ${mb} MB${isPdf&&entries.length?` · ${entries.length} ${entries.length===1?'página aprox.':'fotos'} en PDF`:''}</p>
     <div class="prev-grid">${thumbs.map(t=>`<figure><img src="${t.url}" alt="${esc(t.name)}"><figcaption>${esc(t.name)}</figcaption></figure>`).join('')}${entries.length>6?`<p class="note">+${entries.length-6} más en el archivo</p>`:''}</div>
     <p class="note">Así se verán las fotos${clean?' originales':' con las medidas'} al exportar.</p>
     <div class="col"><button class="btn primary" data-go>${IC.share||''}Continuar y compartir</button><button class="btn ghost" data-c>Cancelar</button></div></div>`);
@@ -2083,7 +2083,7 @@ function shareSheet(blob,fname,entries,clean){
   const mb=(blob.size/1048576).toLocaleString('es-ES',{maximumFractionDigits:1}),isPdf=/\.pdf$/.test(fname),ext=(fname.split('.').pop()||'').toLowerCase();
   if(NATIVE){
     const mime={pdf:'application/pdf',zip:'application/zip',csv:'text/csv',json:'application/json',jpg:'image/jpeg'}[ext]||'application/octet-stream';
-    const m=openModal(`<div class="sheet"><h2>Listo para compartir</h2><p class="txt"><b>${esc(fname)}</b> · ${mb} MB${isPdf?` · ${entries.length} ${entries.length===1?'foto':'fotos'} en un PDF`:''}</p><div class="col"><button class="btn primary" data-a="share">${IC.share}Compartir (WhatsApp, Correo…)</button><button class="btn ghost" data-a="save">Guardar en Documentos › MedLoM</button><button class="btn ghost" data-c>Cerrar</button></div></div>`);
+    const m=openModal(`<div class="sheet"><h2>Listo para compartir</h2><p class="txt"><b>${esc(fname)}</b> · ${mb} MB${isPdf&&entries.length?` · ${entries.length} ${entries.length===1?'foto':'fotos'} en un PDF`:''}</p><div class="col"><button class="btn primary" data-a="share">${IC.share}Compartir (WhatsApp, Correo…)</button><button class="btn ghost" data-a="save">Guardar en Documentos › MedLoM</button><button class="btn ghost" data-c>Cerrar</button></div></div>`);
     m.wrap.addEventListener('click',async e=>{if(e.target.closest('[data-c]'))return m.close();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
       if(b.dataset.a==='save')return nativeSaveFlow(m,a=>sendToNative(blob,fname,mime,a),'Guardado en Documentos › MedLoM');
       m.wrap.querySelectorAll('[data-a]').forEach(x=>x.disabled=true);
@@ -2094,7 +2094,7 @@ function shareSheet(blob,fname,entries,clean){
   if(WEBAPP){
     const mime={pdf:'application/pdf',zip:'application/zip',csv:'text/csv',json:'application/json',jpg:'image/jpeg'}[ext]||'application/octet-stream';
     const file=new File([blob],fname,{type:mime});let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
-    const m=openModal(`<div class="sheet"><h2>Listo para compartir</h2><p class="txt"><b>${esc(fname)}</b> · ${mb} MB${isPdf?` · ${entries.length} ${entries.length===1?'foto':'fotos'} en un PDF`:''}</p><div class="col">${canShare?`<button class="btn primary" data-a="share">${IC.share}Compartir (WhatsApp, Correo, Archivos…)</button>`:''}${CAN_DIR?`<button class="btn ${canShare?'ghost':'primary'}" data-a="dir">Guardar en Documentos › MedLoM</button>`:''}<button class="btn ${canShare||CAN_DIR?'ghost':'primary'}" data-a="dl">Descargar</button><button class="btn ghost" data-c>Cerrar</button></div></div>`);
+    const m=openModal(`<div class="sheet"><h2>Listo para compartir</h2><p class="txt"><b>${esc(fname)}</b> · ${mb} MB${isPdf&&entries.length?` · ${entries.length} ${entries.length===1?'foto':'fotos'} en un PDF`:''}</p><div class="col">${canShare?`<button class="btn primary" data-a="share">${IC.share}Compartir (WhatsApp, Correo, Archivos…)</button>`:''}${CAN_DIR?`<button class="btn ${canShare?'ghost':'primary'}" data-a="dir">Guardar en Documentos › MedLoM</button>`:''}<button class="btn ${canShare||CAN_DIR?'ghost':'primary'}" data-a="dl">Descargar</button><button class="btn ghost" data-c>Cerrar</button></div></div>`);
     m.wrap.addEventListener('click',async e=>{if(e.target.closest('[data-c]'))return m.close();const b=e.target.closest('[data-a]');if(!b)return;
       if(b.dataset.a==='dir')return dirSave(m,[{blob,name:fname}]);
       if(b.dataset.a==='share'){try{await navigator.share({files:[file],title:fname});m.close(true)}catch(err){if(err&&err.name!=='AbortError')toast('No se pudo compartir')}}
@@ -2102,7 +2102,7 @@ function shareSheet(blob,fname,entries,clean){
     return;
   }
   if(downloads){
-    const m=openModal(`<div class="sheet"><h2>Listo para compartir</h2><p class="txt"><b>${esc(fname)}</b> · ${mb} MB${isPdf?` · ${entries.length} ${entries.length===1?'foto':'fotos'} en un PDF`:''}</p><p class="note">En el móvil se abre el menú de compartir del sistema: elige WhatsApp, Correo o Archivos. En el ordenador se descarga el archivo.</p><div class="col"><button class="btn primary" data-go>${IC.share}Compartir o guardar</button><button class="btn ghost" data-c>Cerrar</button></div></div>`);
+    const m=openModal(`<div class="sheet"><h2>Listo para compartir</h2><p class="txt"><b>${esc(fname)}</b> · ${mb} MB${isPdf&&entries.length?` · ${entries.length} ${entries.length===1?'foto':'fotos'} en un PDF`:''}</p><p class="note">En el móvil se abre el menú de compartir del sistema: elige WhatsApp, Correo o Archivos. En el ordenador se descarga el archivo.</p><div class="col"><button class="btn primary" data-go>${IC.share}Compartir o guardar</button><button class="btn ghost" data-c>Cerrar</button></div></div>`);
     m.wrap.querySelector('[data-c]').onclick=()=>m.close();
     m.wrap.querySelector('[data-go]').onclick=async()=>{
       try{await downloads.save({filename:fname,data:blob});m.close(true);toast('Exportado')}
@@ -2154,7 +2154,6 @@ function shapeLabels(o){const S=shapeSize(o),sh=o.show||{dims:1,area:1,radius:1}
   return{c:[sh.dims?d(S.w)+' × '+d(S.h):'',sh.area?'A '+fmtArea(S.area,u):''].filter(Boolean).join('\n')}}
 function areaText(o){if(!hasScale()||o.pts.length<3)return'? m²';const r=o.pts.map(toReal),mm2=polyArea(r);
   if(o.unit==='in')return fmt(mm2/645.16,'in')+' in²';if(mm2>=1e5)return fmt(mm2/1e6,'m')+' m²';return fmt(mm2/100,'cm')+' cm²'}
-function perimMM(o){if(!hasScale())return NaN;const r=o.pts.map(toReal);let s2=0;for(let i=0;i<r.length;i++)s2+=len(r[i],r[(i+1)%r.length]);return s2}
 function angleText(o){if(o.pts.length<3)return'';const P=hasScale()&&calib.plane?o.pts.map(toReal):o.pts,[A,B,C]=P;let a1=Math.atan2(A.y-B.y,A.x-B.x),a2=Math.atan2(C.y-B.y,C.x-B.x),d=Math.abs(a1-a2)*180/Math.PI;if(d>180)d=360-d;return d.toLocaleString('es-ES',{maximumFractionDigits:1,minimumFractionDigits:1})+'°'}
 function setPpmm(v){calib={...(calib||{}),ppmm:v}}
 function clearPpmm(){if(!calib)return;const c={...calib};delete c.ppmm;calib=c.plane?c:null}
@@ -2349,18 +2348,6 @@ function openStraighten(){
    Con ellos se calcula cuánto está inclinada la cámara respecto a la fachada y qué recuadro la deja «de frente». */
 const FotoAuto=(()=>{
   const FOCAL=.8;   // distancia focal típica de un móvil, en unidades del lado largo de la foto
-  function eig3(M){   // vector propio de menor valor propio de una matriz simétrica 3×3 (Jacobi)
-    const A=M.map(r=>r.slice()),V=[[1,0,0],[0,1,0],[0,0,1]];
-    for(let it=0;it<30;it++){
-      let p=0,q=1,m=Math.abs(A[0][1]);if(Math.abs(A[0][2])>m){p=0;q=2;m=Math.abs(A[0][2])}if(Math.abs(A[1][2])>m){p=1;q=2;m=Math.abs(A[1][2])}
-      if(m<1e-14)break;
-      const th=(A[q][q]-A[p][p])/(2*A[p][q]),t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
-      for(let k=0;k<3;k++){const akp=A[k][p],akq=A[k][q];A[k][p]=c*akp-s*akq;A[k][q]=s*akp+c*akq}
-      for(let k=0;k<3;k++){const apk=A[p][k],aqk=A[q][k];A[p][k]=c*apk-s*aqk;A[q][k]=s*apk+c*aqk}
-      for(let k=0;k<3;k++){const vkp=V[k][p],vkq=V[k][q];V[k][p]=c*vkp-s*vkq;V[k][q]=s*vkp+c*vkq}
-    }
-    let b=0;for(let i=1;i<3;i++)if(A[i][i]<A[b][b])b=i;return[V[0][b],V[1][b],V[2][b]];
-  }
   function edges(img){
     const k=Math.min(1,520/Math.max(img.width,img.height)),w=Math.max(16,Math.round(img.width*k)),h=Math.max(16,Math.round(img.height*k));
     const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,w,h);
@@ -2498,7 +2485,6 @@ const FotoAuto=(()=>{
       out.push({x1:x0,y1:y0,x2:x1,y2:y1,score:cov})}
     return out;
   }
-  function iou(a,b){const x1=Math.max(a.x1,b.x1),y1=Math.max(a.y1,b.y1),x2=Math.min(a.x2,b.x2),y2=Math.min(a.y2,b.y2);if(x2<=x1||y2<=y1)return 0;const i=(x2-x1)*(y2-y1),A=(a.x2-a.x1)*(a.y2-a.y1),B=(b.x2-b.x1)*(b.y2-b.y1);return i/Math.min(A,B)}
   /** Candidatos {type:'door'|'window'|'socket', x,y,w,h (px de la foto), score}. mm(x,y)->{x,y} reales si hay escala. */
   function detect(img,mm){
     const M=edgeMaps(img,720),big=bigBoxes(M).sort((a,b)=>(Math.round(b.mc*10)-Math.round(a.mc*10))||((b.x2-b.x1)*(b.y2-b.y1)-(a.x2-a.x1)*(a.y2-a.y1))),kept=[];
@@ -3481,7 +3467,6 @@ async function gUpload({id,name,parent,mime,data,props,move}){
 const gGet=async id=>(await gfetch(`${G}/drive/v3/files/${id}?alt=media`)).blob();
 const gMeta=async(id,meta,move)=>{const mv=move&&move.from!==move.to?`&addParents=${move.to}&removeParents=${move.from}`:'';return (await gfetch(`${G}/drive/v3/files/${id}?fields=id${mv}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(meta||{})})).json()};
 const gMkdir=async(name,parent,props)=>(await (await gfetch(`${G}/drive/v3/files?fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,parents:[parent],mimeType:'application/vnd.google-apps.folder',appProperties:props||{}})})).json()).id;
-const FOLDER='application/vnd.google-apps.folder';
 const gDel=async id=>{try{await gfetch(`${G}/drive/v3/files/${id}`,{method:'DELETE'})}catch(e){}};
 let syncTimer;
 function scheduleSync(ms){if(!CAN_SYNC||!SET.autoSync||!cloudsOn().length)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncAll(false),ms||2500)}
@@ -3703,7 +3688,7 @@ $('#fileZip').addEventListener('change',async e=>{
     const catalogue=plan.meta.find(x=>x.id==='rot:catalog');if(catalogue)localStorage.setItem('rotulom-mobile-vehicles-v1',JSON.stringify(Object.fromEntries(catalogue.vehicles.map(v=>[v.id,v]))));
     await loadAll();SET=restoredSettings;saveSettings();applySettings();loadStyle();lastUnit=SET.unit||'cm';
     if(data.rotulacion)localStorage.setItem('rotulom-clickprinting-v1','1');if(rotMounted)rotFrame.contentWindow.location.reload();
-    m2.close(true);toast(`Restauradas ${nF} fotos y ${nP} proyectos`);scheduleSync();
+    m2.close(true);toast(nF||nP?`Restaurad${nF===1?'a 1 foto':`as ${nF} fotos`} y ${nP} ${nP===1?'proyecto':'proyectos'}`:'Ya tenías todas las fotos y proyectos de la copia; se han recuperado los ajustes');scheduleSync();
     if(!$('#settings').hidden)renderSettings();
   }catch(err){document.getElementById('rotFrame')?.contentWindow?.rotulomJobs?.resume();if(m2)m2.close(true);m.close(true);toast('No se pudo restaurar: '+err.message)}
 });
@@ -4471,7 +4456,7 @@ function openRoomLibrary(){pushView({v:'rooms'});}
 function renderRoomLibrary(){
  roomView.classList.remove("room-editing","room-controls-open");
  const rooms=[];for(const p of store.projects)for(const input of Array.isArray(p.rooms)?p.rooms:[]){try{rooms.push({project:p,room:RoomPlan.clean(input)});}catch(e){}}
- roomView.innerHTML=`<header class="top band"><button class="ib" data-room-back aria-label="Volver">${IC.back}</button><div class="brand"><b>Plano</b><span class="sub">${rooms.length} planos guardados</span></div><button class="btn primary" data-room-new>Nuevo plano</button></header><div class="scroll band rooms-library">${rooms.length?`<div class="grid sz-m">${rooms.map(({project,room:r})=>`<article class="room-card"><button class="room-card-open" data-room-open="${esc(r.id)}" data-room-project="${esc(project.id)}"><div class="room-card-preview">${RoomViews.plan(r,null,roomUnit(),{},true)}</div><b>${esc(r.name)}</b><small>${esc(project.name)} · ${r.walls.length} paredes</small></button><button class="btn ghost danger" data-room-delete="${esc(r.id)}" data-room-project="${esc(project.id)}">Eliminar plano</button></article>`).join('')}</div>`:'<div class="empty"><b>Dibuja tu primer plano</b>Traza el contorno y añade las medidas de las paredes.</div>'}</div>`;
+ roomView.innerHTML=`<header class="top band"><button class="ib" data-room-back aria-label="Volver">${IC.back}</button><div class="brand"><b>Plano</b><span class="sub">${rooms.length} ${rooms.length===1?'plano guardado':'planos guardados'}</span></div><button class="btn primary" data-room-new>Nuevo plano</button></header><div class="scroll band rooms-library">${rooms.length?`<div class="grid sz-m">${rooms.map(({project,room:r})=>`<article class="room-card"><button class="room-card-open" data-room-open="${esc(r.id)}" data-room-project="${esc(project.id)}"><div class="room-card-preview">${RoomViews.plan(r,null,roomUnit(),{},true)}</div><b>${esc(r.name)}</b><small>${esc(project.name)} · ${r.walls.length} paredes</small></button><button class="btn ghost danger" data-room-delete="${esc(r.id)}" data-room-project="${esc(project.id)}">Eliminar plano</button></article>`).join('')}</div>`:'<div class="empty"><b>Dibuja tu primer plano</b>Traza el contorno y añade las medidas de las paredes.</div>'}</div>`;
 }
 function newRoomForm(projectId=null){
  const m=openModal(`<form class="sheet" id="roomNewForm"><h2>Nuevo plano</h2><label class="col"><span>Nombre</span><input name="name" required maxlength="100" placeholder="Ej. Despacho"></label><label class="col"><span>Proyecto</span><select name="project"><option value="">Nuevo proyecto</option>${store.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===projectId?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><p class="note">Traza el contorno y cierra el dibujo en el punto de inicio.</p><div class="row"><button type="button" class="btn ghost" data-room-cancel>Cancelar</button><button class="btn primary" type="submit">Dibujar</button></div></form>`);

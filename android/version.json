@@ -1,10 +1,13 @@
 {
- "versionCode": 137,
- "versionName": "0.58.1",
+ "versionCode": 138,
+ "versionName": "0.58.2",
  "apk": "MedLoM.apk",
- "size": 39849944,
- "sha256": "fd3b41a4531493d4d613b517f24ad2e4f312db8803e723de6bed76c3fdc317a2",
+ "size": 39757262,
+ "sha256": "2c3de0815b9ab44c150eb51900e0df95a9817e5e150c3057231c92da1c195b73",
  "notes": [
-  "seguridad: jsPDF 3.0.3, política de seguridad de contenido (CSP) y cierre de CORS en descargas internas"
+  "Rotulación: el reconocimiento de vehículos con fotos analiza la furgoneta entera y acierta más",
+  "el motor de reconocimiento se carga desde la app",
+  "textos corregidos en Plano, PDF y copias",
+  "limpieza de código antiguo"
  ]
 }
