@@ -1,10 +1,11 @@
 {
- "versionCode": 139,
- "versionName": "0.58.3",
+ "versionCode": 140,
+ "versionName": "0.58.4",
  "apk": "MedLoM.apk",
- "size": 39758089,
- "sha256": "960a3e0ef294649fc031a4726bc5739617b87aca988f621f92d120d88339e67b",
+ "size": 39759142,
+ "sha256": "f53c771c5765a342bfff200693caa5b7a0433439b3cef55f5aff94f3ffa53f9b",
  "notes": [
-  "Plantillas de vehículos: ahora puedes marcar varias vistas a la vez (o Todas) y se añaden todas a tus fotos"
+  "Rotulación: al elegir el vehículo puedes marcar varias vistas de la plantilla (Lateral, Frontal, Trasera, Superior o Todas) y se abren todas en el mismo trabajo",
+  "cambia de vista con ‹ › encima de la imagen"
  ]
 }
