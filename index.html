@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.58.4";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.58.5";</script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head><body>
 <title>MedLoM</title>
@@ -836,7 +836,7 @@ button.rot-job-card{padding:0;text-align:left;font:inherit;color:var(--fg);backg
 .pr-poster h1,.pr-row span{min-width:0;max-width:100%}
 .pr-row{overflow:hidden}
 /* Pantalla principal de Prisma con el móvil en horizontal: cartel a la izquierda y modos a la derecha. */
-@media (orientation:landscape) and (max-height:600px){
+@media (orientation:landscape) and (max-height:600px),(orientation:landscape) and (min-width:700px){
   #interfaceHome:has(.pr-poster){display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   #interfaceHome:has(.pr-poster) .pr-poster{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;justify-content:center;padding:10px 3% 10px;min-height:0;border-right:3px solid #000}
   #interfaceHome:has(.pr-poster) .pr-poster h1{font-size:min(14vw,26dvh);margin:0}
@@ -881,6 +881,9 @@ button.rot-job-card{padding:0;text-align:left;font:inherit;color:var(--fg);backg
 .vehicle-template-check{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;background:var(--accent);color:var(--accent-fg,#000);opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s}
 .vehicle-template-view[aria-pressed=true] .vehicle-template-check{opacity:1;transform:none}
 .sheet .row>[data-template-open]{flex:1}
+
+/* Prisma: la furgoneta no se come la pantalla en ventanas grandes o casi cuadradas */
+.pr-van{max-height:42dvh;object-fit:contain}
 </style>
 
 <div class="app">

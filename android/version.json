@@ -1,11 +1,10 @@
 {
- "versionCode": 140,
- "versionName": "0.58.4",
+ "versionCode": 141,
+ "versionName": "0.58.5",
  "apk": "MedLoM.apk",
- "size": 39759142,
- "sha256": "f53c771c5765a342bfff200693caa5b7a0433439b3cef55f5aff94f3ffa53f9b",
+ "size": 39759209,
+ "sha256": "2f32bc0acc36f0dd53a26c9d44e317dc839284923cdd0ebd41732b6fbcf275f1",
  "notes": [
-  "Rotulación: al elegir el vehículo puedes marcar varias vistas de la plantilla (Lateral, Frontal, Trasera, Superior o Todas) y se abren todas en el mismo trabajo",
-  "cambia de vista con ‹ › encima de la imagen"
+  "Interfaz Prisma en PC y pantallas apaisadas: la furgoneta va a la izquierda y Medir foto, Rotulación y Plano a la derecha, todo visible sin desplazar"
  ]
 }
