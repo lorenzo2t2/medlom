@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.58.2";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.58.3";</script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head><body>
 <title>MedLoM</title>
@@ -875,6 +875,12 @@ button.rot-job-card{padding:0;text-align:left;font:inherit;color:var(--fg);backg
 /* Ajuste «Botones grandes» */
 :root.big-btn :is(.btn,.ib,.tool,.srow,.interface-button,.pr-foot button){min-height:56px}
 :root.big-btn :is(.ib,.interface-icon){min-width:56px}
+/* Plantillas: varias vistas a la vez */
+.vehicle-template-view{position:relative}
+.vehicle-template-view[aria-pressed=true]{border:2px solid var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.vehicle-template-check{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;background:var(--accent);color:var(--accent-fg,#000);opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s}
+.vehicle-template-view[aria-pressed=true] .vehicle-template-check{opacity:1;transform:none}
+.sheet .row>[data-template-open]{flex:1}
 </style>
 
 <div class="app">
@@ -4313,21 +4319,28 @@ async function openVehicleTemplates(startBrand=''){
 function chooseVehicleTemplateView(model,pid){
   const path=vehicleTemplateBase+model.atlas;
   const views=['frontal','lateral','trasera','superior'].map(key=>[key,model.views[key]]);
-  const m=openModal(`<div class="sheet"><h2>${esc(model.name)}</h2><p class="note">${esc(model.variant)} · escala exterior de referencia</p><div class="vehicle-template-grid">${views.map(([key,v])=>`<button class="vehicle-template-view" data-template-view="${esc(key)}"><svg viewBox="${v.clip.join(' ')}" aria-hidden="true"><defs><clipPath id="template-${esc(key)}"><rect x="${v.clip[0]}" y="${v.clip[1]}" width="${v.clip[2]}" height="${v.clip[3]}"/></clipPath></defs><image clip-path="url(#template-${esc(key)})" href="${esc(path)}" width="${model.atlasSize[0]}" height="${model.atlasSize[1]}"/></svg><b>${esc(v.label)}</b></button>`).join('')}</div><label class="row" style="margin-top:12px"><input type="checkbox" id="templateDimensions" checked> Añadir cotas exteriores</label><p class="note">${model.dimensionsMm.exteriorLength.toLocaleString('es-ES')} × ${model.dimensionsMm.exteriorWidth.toLocaleString('es-ES')} × ${model.dimensionsMm.exteriorHeight.toLocaleString('es-ES')} mm nominales. Ancho ${esc(model.widthConvention)}.</p><div class="row"><button class="btn ghost" data-template-close>Volver</button></div></div>`);
+  const m=openModal(`<div class="sheet"><h2>${esc(model.name)}</h2><p class="note">${esc(model.variant)} · escala exterior de referencia. Toca una o varias vistas.</p><div class="vehicle-template-grid">${views.map(([key,v])=>`<button class="vehicle-template-view" data-template-view="${esc(key)}" aria-pressed="false"><svg viewBox="${v.clip.join(' ')}" aria-hidden="true"><defs><clipPath id="template-${esc(key)}"><rect x="${v.clip[0]}" y="${v.clip[1]}" width="${v.clip[2]}" height="${v.clip[3]}"/></clipPath></defs><image clip-path="url(#template-${esc(key)})" href="${esc(path)}" width="${model.atlasSize[0]}" height="${model.atlasSize[1]}"/></svg><b>${esc(v.label)}</b><span class="vehicle-template-check" aria-hidden="true">✓</span></button>`).join('')}</div><label class="row" style="margin-top:12px"><input type="checkbox" id="templateDimensions" checked> Añadir cotas exteriores</label><p class="note">${model.dimensionsMm.exteriorLength.toLocaleString('es-ES')} × ${model.dimensionsMm.exteriorWidth.toLocaleString('es-ES')} × ${model.dimensionsMm.exteriorHeight.toLocaleString('es-ES')} mm nominales. Ancho ${esc(model.widthConvention)}.</p><div class="row"><button class="btn ghost" data-template-close>Volver</button><button class="btn ghost" data-template-all>Todas</button><button class="btn primary" data-template-open disabled>Elige vistas</button></div></div>`);
+  const viewBtns=[...m.wrap.querySelectorAll('[data-template-view]')],openBtn=m.wrap.querySelector('[data-template-open]'),allBtn=m.wrap.querySelector('[data-template-all]');
+  const chosen=()=>viewBtns.filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.dataset.templateView);
+  const update=()=>{const n=chosen().length;openBtn.disabled=!n;openBtn.textContent=n?(n===1?'Abrir 1 vista':`Abrir ${n} vistas`):'Elige vistas';allBtn.textContent=n===viewBtns.length?'Ninguna':'Todas';};
+  const busy=on=>m.wrap.querySelectorAll('button').forEach(x=>{if(!x.matches('[data-template-close]'))x.disabled=on;});
   m.wrap.addEventListener('click',async e=>{
     if(e.target.closest('[data-template-close]')){m.close(true);openVehicleTemplates(templateBrand(model));return;}
-    const b=e.target.closest('[data-template-view]');if(!b||b.disabled)return;
-    m.wrap.querySelectorAll('[data-template-view]').forEach(x=>x.disabled=true);
-    try{await importVehicleTemplate(model,b.dataset.templateView,pid,m.wrap.querySelector('#templateDimensions').checked);m.close(true);}
-    catch(err){toast(err.message||'No se pudo abrir la plantilla');m.wrap.querySelectorAll('[data-template-view]').forEach(x=>x.disabled=false);}
+    const b=e.target.closest('[data-template-view]');
+    if(b){if(b.disabled)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');update();return;}
+    if(e.target.closest('[data-template-all]')){const all=chosen().length!==viewBtns.length;viewBtns.forEach(x=>x.setAttribute('aria-pressed',String(all)));update();return;}
+    if(!e.target.closest('[data-template-open]')||openBtn.disabled)return;
+    const list=chosen();busy(true);openBtn.textContent='Preparando…';
+    try{await importVehicleTemplates(model,list,pid,m.wrap.querySelector('#templateDimensions').checked);m.close(true);}
+    catch(err){toast(err.message||'No se pudo abrir la plantilla');busy(false);update();}
   });
+  update();
 }
-async function importVehicleTemplate(model,view,pid,withDimensions=true){
-  const geometry=vehicleTemplatePlan(model,view),response=await fetch(vehicleTemplateBase+model.atlas);
-  if(!response.ok)throw Error('Falta la imagen de esta plantilla');
-  const image=await decodeFile(await response.blob());
+/* Prepara una vista de la plantilla como foto calibrada (sin abrir el editor). */
+async function vehicleTemplateRecord(model,view,pid,withDimensions,image){
+  const geometry=vehicleTemplatePlan(model,view);
   const canvas=document.createElement('canvas');canvas.width=geometry.width;canvas.height=geometry.height;
-  try{const g=canvas.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,canvas.width,canvas.height);g.imageSmoothingQuality='high';g.drawImage(image,...geometry.clip,geometry.draw.x,geometry.draw.y,geometry.draw.width,geometry.draw.height);}finally{image.close?.();}
+  const g=canvas.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,canvas.width,canvas.height);g.imageSmoothingQuality='high';g.drawImage(image,...geometry.clip,geometry.draw.x,geometry.draw.y,geometry.draw.width,geometry.draw.height);
   const imported=await importFile(canvas,pid,false),r=imported.rec;
   // importFile puede reducir la imagen según los ajustes de fotos: conservar la calibración.
   const kx=r.w/canvas.width,ky=r.h/canvas.height;
@@ -4337,11 +4350,33 @@ async function importVehicleTemplate(model,view,pid,withDimensions=true){
     const scaled={width:r.w,height:r.h,plane:r.calib.plane};
     r.objs=vehicleTemplateDimensionLines(scaled).map(d=>({type:'dim',a:d.a,b:d.b,unit:d.unit,val:String(d.value),auto:true,color:'#263238',w:Math.max(2,r.w/600),fs:d.fs,shw:1,shc:'#ffffff',ds:{...DEF_DS}}));
   }
-  r.fresh=true;openEditor(r,imported.canvas);
-  /* El editor se abre ya; la foto termina de guardarse en segundo plano. */
-  ready(r).then(async()=>{r.updated=stamp(r.updated);await put('photos',r);
-    if(pid){const project=projById(pid);if(project){project.updated=stamp(project.updated);await put('projects',project);}}
-    scheduleSync();}).catch(()=>toast('No se pudo guardar la plantilla'));
+  return imported;
+}
+async function saveVehicleTemplateRecord(r,pid){
+  await ready(r);r.updated=stamp(r.updated);await put('photos',r);
+  if(pid){const project=projById(pid);if(project){project.updated=stamp(project.updated);await put('projects',project);}}
+}
+async function importVehicleTemplate(model,view,pid,withDimensions=true){return importVehicleTemplates(model,[view],pid,withDimensions);}
+async function importVehicleTemplates(model,views,pid,withDimensions=true){
+  if(!views.length)throw Error('Elige al menos una vista');
+  const response=await fetch(vehicleTemplateBase+model.atlas);
+  if(!response.ok)throw Error('Falta la imagen de esta plantilla');
+  const image=await decodeFile(await response.blob());
+  const done=[];
+  try{for(const view of views)done.push(await vehicleTemplateRecord(model,view,pid,withDimensions,image));}
+  finally{image.close?.();}
+  const first=done[0];
+  if(done.length===1){
+    // Una sola vista: como antes, si sales sin guardar no se queda en tus fotos.
+    first.rec.fresh=true;openEditor(first.rec,first.canvas);
+    /* El editor se abre ya; la foto termina de guardarse en segundo plano. */
+    saveVehicleTemplateRecord(first.rec,pid).then(scheduleSync).catch(()=>toast('No se pudo guardar la plantilla'));
+    return;
+  }
+  // Varias vistas: se guardan todas en tus fotos (del proyecto si estás dentro de uno) y se abre la primera.
+  openEditor(first.rec,first.canvas);
+  toast(`${done.length} vistas añadidas a tus fotos`);
+  Promise.all(done.map(x=>saveVehicleTemplateRecord(x.rec,pid))).then(()=>{scheduleSync();if(!$('#gallery').hidden)renderGallery();}).catch(()=>toast('No se pudieron guardar todas las vistas'));
 }
 /* Las vistas 2D y 3D consumen el mismo modelo de paredes y huecos. */
 const RoomViews=(()=>{

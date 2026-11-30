@@ -1,13 +1,10 @@
 {
- "versionCode": 138,
- "versionName": "0.58.2",
+ "versionCode": 139,
+ "versionName": "0.58.3",
  "apk": "MedLoM.apk",
- "size": 39757262,
- "sha256": "2c3de0815b9ab44c150eb51900e0df95a9817e5e150c3057231c92da1c195b73",
+ "size": 39758089,
+ "sha256": "960a3e0ef294649fc031a4726bc5739617b87aca988f621f92d120d88339e67b",
  "notes": [
-  "Rotulación: el reconocimiento de vehículos con fotos analiza la furgoneta entera y acierta más",
-  "el motor de reconocimiento se carga desde la app",
-  "textos corregidos en Plano, PDF y copias",
-  "limpieza de código antiguo"
+  "Plantillas de vehículos: ahora puedes marcar varias vistas a la vez (o Todas) y se añaden todas a tus fotos"
  ]
 }
