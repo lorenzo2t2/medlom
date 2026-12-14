@@ -1,10 +1,10 @@
 {
- "versionCode": 141,
- "versionName": "0.58.5",
+ "versionCode": 142,
+ "versionName": "0.59.0",
  "apk": "MedLoM.apk",
- "size": 39759209,
- "sha256": "2f32bc0acc36f0dd53a26c9d44e317dc839284923cdd0ebd41732b6fbcf275f1",
+ "size": 39789361,
+ "sha256": "c9b1c059091afe630ac4143db0c94cda509fb278b7a3db17c189701b30296788",
  "notes": [
-  "Interfaz Prisma en PC y pantallas apaisadas: la furgoneta va a la izquierda y Medir foto, Rotulación y Plano a la derecha, todo visible sin desplazar"
+  "Nuevo: Foto → Leer números escritos a mano. Lee los números que apuntaste sobre la foto (lápiz de la galería, bolígrafo en papel), los pone como textos editables para revisar y puede borrar la tinta de la foto. Funciona sin internet."
  ]
 }
