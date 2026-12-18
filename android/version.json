@@ -1,10 +1,10 @@
 {
- "versionCode": 144,
- "versionName": "0.60.0",
+ "versionCode": 145,
+ "versionName": "0.61.0",
  "apk": "MedLoM.apk",
- "size": 39806682,
- "sha256": "ccc4b0bf2e5f8baf6e4e2f7648ca453c4cce7ff7bd48f0bf35dc1945979306ff",
+ "size": 39812826,
+ "sha256": "a3dfcba81bb15b23539939eb23e61928325f62dd31141c9700a917c2ec8e720f",
  "notes": [
-  "Novedades: medidor láser también en la web (Chrome/Edge), dictar medidas por voz (botón VOZ), exportar el plano a DXF para CAD, presupuesto en PDF desde el plano y medir con la cámara (AR) en Chrome para Android."
+  "Vivienda completa: junta las habitaciones de un proyecto en un mismo plano (arrastrar, girar y encajar por las esquinas), suma suelo, paredes y perímetro, y exporta el plano de la vivienda en PDF y DXF y su presupuesto."
  ]
 }

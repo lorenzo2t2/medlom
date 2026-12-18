@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.60.0";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.61.0";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -906,6 +906,14 @@ button.rot-job-card{padding:0;text-align:left;font:inherit;color:var(--fg);backg
 .ar-cross:before,.ar-cross:after{content:'';position:absolute;background:#ffb21a;left:50%;top:50%}
 .ar-cross:before{width:2px;height:60px;margin:-30px 0 0 -1px}.ar-cross:after{height:2px;width:60px;margin:-1px 0 0 -30px}
 .ar-cross.on{border-color:#2ee59d}.ar-cross.on:before,.ar-cross.on:after{background:#2ee59d}
+
+/* vivienda completa */
+.house-links{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px;display:flex;flex-direction:column;gap:6px}.house-links small{color:var(--muted)}.house-links .row{flex-wrap:wrap;justify-content:flex-start}
+.house-work{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding-block:14px}@media (max-width:860px){.house-work{grid-template-columns:1fr}}
+.house-stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}.house-stage svg{width:100%;height:auto;max-height:68vh;min-height:300px}
+.house-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.house-tools .sub{flex:1 1 100%}
+.house-table{width:100%;border-collapse:collapse;font-size:13px}.house-table th,.house-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}.house-table th:first-child,.house-table td:first-child{text-align:left}.house-table tbody tr{cursor:pointer}.house-table tr.on{background:color-mix(in srgb,var(--accent) 18%,transparent)}.house-table tfoot th{border-bottom:0}
+.house-export{margin-top:12px;gap:8px}
 </style>
 
 <div class="app">
@@ -1317,8 +1325,12 @@ const RoomPlan=(()=>{
   return {setPending,pendingReady,differenceInfo,solveByDifference,fromSketch,clean,geometry,setLength,setHeight,setFirst,number,segmentLabel,nextWall,addOpening,removeOpening,panels,setKind,distances,updateOpening,winding,viewOrder,reframe,columnRuns,frontOffset,frontDistances};
 })();
 function roomCopyList(value){if(!Array.isArray(value)||value.length>200)throw Error('Lista de planos no válida');return value.map(RoomPlan.clean);}
-function projectForRoomSync(p,previous){return {id:p.id,name:p.name,created:p.created,updated:p.updated,notes:p.notes||null,rooms:roomCopyList(p.rooms??previous?.rooms??[])};}
-function applyProjectRooms(local,remote){if(Object.prototype.hasOwnProperty.call(remote,'rooms'))local.rooms=roomCopyList(remote.rooms);return local;}
+/* posición de cada habitación en la vivienda: {idHabitación:{x,y,rot}} en mm y grados (0/90/180/270) */
+function cleanRoomLayout(v){const out={};if(!v||typeof v!=='object'||Array.isArray(v))return out;let n=0;
+  for(const [k,t] of Object.entries(v)){if(++n>200)break;if(typeof k!=='string'||k.length>80||!t||typeof t!=='object')continue;const x=+t.x,y=+t.y,rot=+t.rot;
+    if(!isFinite(x)||!isFinite(y)||Math.abs(x)>1e6||Math.abs(y)>1e6)continue;out[k]={x:Math.round(x),y:Math.round(y),rot:[0,90,180,270].includes(rot)?rot:0}}return out}
+function projectForRoomSync(p,previous){return {id:p.id,name:p.name,created:p.created,updated:p.updated,notes:p.notes||null,rooms:roomCopyList(p.rooms??previous?.rooms??[]),roomLayout:cleanRoomLayout(p.roomLayout??previous?.roomLayout)};}
+function applyProjectRooms(local,remote){if(Object.prototype.hasOwnProperty.call(remote,'rooms'))local.rooms=roomCopyList(remote.rooms);if(Object.prototype.hasOwnProperty.call(remote,'roomLayout'))local.roomLayout=cleanRoomLayout(remote.roomLayout);return local;}
 /* Reconocimiento local de esquinas: trazo táctil, sin número previo de paredes. */
 const RoomSketch=(()=>{
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -4924,7 +4936,7 @@ function openRoomLibrary(){pushView({v:'rooms'});}
 function renderRoomLibrary(){
  roomView.classList.remove("room-editing","room-controls-open");
  const rooms=[];for(const p of store.projects)for(const input of Array.isArray(p.rooms)?p.rooms:[]){try{rooms.push({project:p,room:RoomPlan.clean(input)});}catch(e){}}
- roomView.innerHTML=`<header class="top band"><button class="ib" data-room-back aria-label="Volver">${IC.back}</button><div class="brand"><b>Plano</b><span class="sub">${rooms.length} ${rooms.length===1?'plano guardado':'planos guardados'}</span></div><button class="btn primary" data-room-new>Nuevo plano</button></header><div class="scroll band rooms-library">${rooms.length?`<div class="grid sz-m">${rooms.map(({project,room:r})=>`<article class="room-card"><button class="room-card-open" data-room-open="${esc(r.id)}" data-room-project="${esc(project.id)}"><div class="room-card-preview">${RoomViews.plan(r,null,roomUnit(),{},true)}</div><b>${esc(r.name)}</b><small>${esc(project.name)} · ${r.walls.length} paredes</small></button><button class="btn ghost danger" data-room-delete="${esc(r.id)}" data-room-project="${esc(project.id)}">Eliminar plano</button></article>`).join('')}</div>`:'<div class="empty"><b>Dibuja tu primer plano</b>Traza el contorno y añade las medidas de las paredes.</div>'}</div>`;
+ roomView.innerHTML=`<header class="top band"><button class="ib" data-room-back aria-label="Volver">${IC.back}</button><div class="brand"><b>Plano</b><span class="sub">${rooms.length} ${rooms.length===1?'plano guardado':'planos guardados'}</span></div><button class="btn primary" data-room-new>Nuevo plano</button></header><div class="scroll band rooms-library">${(()=>{const by=new Map();rooms.forEach(({project})=>by.set(project.id,{p:project,n:(by.get(project.id)?.n||0)+1}));const list=[...by.values()];return list.length?`<div class="house-links"><b>Vivienda completa</b><small>Junta las habitaciones de un proyecto en un mismo plano y suma sus metros.</small><div class="row">${list.map(({p,n})=>`<button class="btn ghost" data-house-open="${esc(p.id)}">${esc(p.name)} · ${n} ${n===1?'habitación':'habitaciones'}</button>`).join('')}</div></div>`:''})()}${rooms.length?`<div class="grid sz-m">${rooms.map(({project,room:r})=>`<article class="room-card"><button class="room-card-open" data-room-open="${esc(r.id)}" data-room-project="${esc(project.id)}"><div class="room-card-preview">${RoomViews.plan(r,null,roomUnit(),{},true)}</div><b>${esc(r.name)}</b><small>${esc(project.name)} · ${r.walls.length} paredes</small></button><button class="btn ghost danger" data-room-delete="${esc(r.id)}" data-room-project="${esc(project.id)}">Eliminar plano</button></article>`).join('')}</div>`:'<div class="empty"><b>Dibuja tu primer plano</b>Traza el contorno y añade las medidas de las paredes.</div>'}</div>`;
 }
 function newRoomForm(projectId=null){
  const m=openModal(`<form class="sheet" id="roomNewForm"><h2>Nuevo plano</h2><label class="col"><span>Nombre</span><input name="name" required maxlength="100" placeholder="Ej. Despacho"></label><label class="col"><span>Proyecto</span><select name="project"><option value="">Nuevo proyecto</option>${store.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===projectId?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><p class="note">Traza el contorno y cierra el dibujo en el punto de inicio.</p><div class="row"><button type="button" class="btn ghost" data-room-cancel>Cancelar</button><button class="btn primary" type="submit">Dibujar</button></div></form>`);
@@ -5077,6 +5089,7 @@ roomView.addEventListener('click',async e=>{
  if(b.hasAttribute('data-room-input')){ROOMUI.inputMode=b.dataset.roomInput;refreshRoom();return;}
  if(b.hasAttribute('data-room-select')){flushRoomInputs();ROOMUI.selected=b.dataset.roomSelect;ROOMUI.selectedOpening=null;if(ROOMUI.mode!=='plan')ROOMUI.mode='elevation';refreshRoom();return;}
  if(b.hasAttribute('data-room-new'))return newRoomForm();
+ if(b.hasAttribute('data-house-open'))return openHouse(b.dataset.houseOpen);
  if(b.hasAttribute('data-room-open')){const p=projById(b.dataset.roomProject),r=p?.rooms?.find(r=>r.id===b.dataset.roomOpen);if(r)try{startRoomEditor(r,p.id);}catch(err){toast(err.message);}return;}
  if(b.hasAttribute('data-room-delete')){const p=projById(b.dataset.roomProject);if(!p)return;const yes=await dialog('¿Eliminar este plano?','Las fotos del proyecto se conservan.',[{id:'y',label:'Eliminar plano',kind:'danger'},{id:'n',label:'Cancelar'}]);if(yes==='y'){const n={...p,rooms:(p.rooms||[]).filter(r=>r.id!==b.dataset.roomDelete),updated:stamp(p.updated)};try{await put('projects',n);Object.assign(p,n);scheduleSync();renderRoomLibrary();}catch(err){toast('No se pudo eliminar el plano');}}return;}
  if(b.hasAttribute('data-room-save'))return saveRoom();
@@ -5110,7 +5123,7 @@ roomView.addEventListener('click',async e=>{
  }catch(err){toast(err.message||'No se pudo completar la acción');}
 });
 
-const beforeRoomShow=show;show=function(){beforeRoomShow();const v=stack[stack.length-1].v;roomView.hidden=!['rooms','room'].includes(v);if(v==='rooms')renderRoomLibrary();};
+const beforeRoomShow=show;show=function(){beforeRoomShow();const v=stack[stack.length-1].v;roomView.hidden=!['rooms','room','house'].includes(v);if(v==='rooms')renderRoomLibrary();if(v==='house'){const id=stack[stack.length-1].id;if(HOUSE.id!==id){HOUSE.id=id;HOUSE.layout=null;HOUSE.sel=null;HOUSE.vb=null}roomView.classList.remove('room-editing','room-controls-open');renderHouse();}};
 const beforeRoomBack=doBack;doBack=async function(){if(stack[stack.length-1].v==='room'&&ROOMUI.fullscreen){try{history.pushState({},'');pushed++;}catch(e){}setRoomFullscreen(false);return;}if(stack[stack.length-1].v==='room'&&roomDirty()&&!ROOMUI.leaving){try{history.pushState({},'');pushed++;}catch(e){}const choice=await dialog('¿Guardar el plano?','Hay cambios sin guardar en este plano.',[{id:'save',label:'Guardar',kind:'primary'},{id:'discard',label:'Salir sin guardar',kind:'danger'},{id:'stay',label:'Seguir editando'}]);if(!choice||choice==='stay')return;if(choice==='save'&&!(await saveRoom()))return;ROOMUI.leaving=true;requestBack();return;}ROOMUI.leaving=false;return beforeRoomBack();};
 
 function setRoomFullscreen(value){
@@ -5125,6 +5138,7 @@ window.addEventListener('medlom-appearance',()=>{
  const view=stack.at(-1)?.v;
  if(view==='room')drawRoomScene();
  else if(view==='rooms')renderRoomLibrary();
+ else if(view==='house')renderHouse();
 });
 
 /* Tramo sin fondo para el láser: se mide el total entre las dos paredes que lo encierran y se calcula por diferencia */
@@ -5176,13 +5190,18 @@ async function exportRoom(kind){
 
 /* DXF (R12, en milímetros): se abre en AutoCAD, LibreCAD, DraftSight, QCAD o SketchUp.
    Capas: MUROS (contorno), HUECOS (puertas y ventanas), ELEMENTOS (enchufes e interruptores), COTAS y TEXTOS. */
-function roomDxf(r){
- const g=RoomPlan.geometry(r),out=[],n=v=>(Math.round(v*100)/100).toString(),Y=y=>-y;/* en el dibujo la Y va hacia abajo; en CAD hacia arriba */
+/* list: una habitación, o [{room,tf:{x,y,rot}}] para una vivienda con sus habitaciones colocadas */
+function roomDxf(list){
+ if(!Array.isArray(list))list=[{room:list,tf:null}];
+ const out=[],n=v=>(Math.round(v*100)/100).toString(),Y=y=>-y;/* en el dibujo la Y va hacia abajo; en CAD hacia arriba */
  const txt=t=>String(t).replace(/[\r\n]+/g,' ').replace(/[^\x20-\x7e\u00a0-\u00ff]/g,'?');
  const line=(L,a,b,color)=>out.push('0','LINE','8',L,...(color?['62',String(color)]:[]),'10',n(a.x),'20',n(Y(a.y)),'30','0','11',n(b.x),'21',n(Y(b.y)),'31','0');
  const text=(L,p,h,t,ang=0)=>out.push('0','TEXT','8',L,'10',n(p.x),'20',n(Y(p.y)),'30','0','40',n(h),'1',txt(t),'50',n(ang),'72','1','11',n(p.x),'21',n(Y(p.y)),'31','0');
  const val=mm=>{const u=roomUnit();return(+(mm/TOMM[u]).toFixed(u==='mm'?0:u==='cm'?1:3)).toString().replace('.',',')+' '+u};
- let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;g.points.forEach(p=>{minx=Math.min(minx,p.x);maxx=Math.max(maxx,p.x);miny=Math.min(miny,p.y);maxy=Math.max(maxy,p.y)});
+
+ let gx0=1e9,gy0=1e9,gx1=-1e9,gy1=-1e9;
+ list.forEach(({room:r,tf})=>{
+  const g=houseGeom(r,tf);let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;g.points.forEach(p=>{minx=Math.min(minx,p.x);maxx=Math.max(maxx,p.x);miny=Math.min(miny,p.y);maxy=Math.max(maxy,p.y)});
  const size=Math.max(maxx-minx,maxy-miny,1000),th=Math.max(60,size/60),cx=(minx+maxx)/2,cy=(miny+maxy)/2;
  g.segments.forEach(s=>{
   const w=r.walls.find(x=>x.id===s.id),dx=s.b.x-s.a.x,dy=s.b.y-s.a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
@@ -5197,11 +5216,22 @@ function roomDxf(r){
  });
  text('TEXTOS',{x:cx,y:cy},th*1.4,r.name);
  if(g.areaMm2)text('TEXTOS',{x:cx,y:cy+th*2.2},th,(g.areaMm2/1e6).toFixed(2).replace('.',',')+' m2'+(r.heightMm?' - altura '+val(r.heightMm):''));
+  gx0=Math.min(gx0,minx);gx1=Math.max(gx1,maxx);gy0=Math.min(gy0,miny);gy1=Math.max(gy1,maxy);
+ });
+ const minx=gx0,maxx=gx1,miny=gy0,maxy=gy1,size=Math.max(maxx-minx,maxy-miny,1000);
  const layers=[['MUROS',7],['HUECOS',5],['ELEMENTOS',3],['COTAS',2],['TEXTOS',7]];
  const head=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$DWGCODEPAGE','3','ANSI_1252','9','$INSUNITS','70','4','9','$EXTMIN','10',n(minx-size*.1),'20',n(Y(maxy)-size*.1),'9','$EXTMAX','10',n(maxx+size*.1),'20',n(Y(miny)+size*.1),'0','ENDSEC',
   '0','SECTION','2','TABLES','0','TABLE','2','LAYER','70',String(layers.length),...layers.flatMap(([l,c])=>['0','LAYER','2',l,'70','0','62',String(c),'6','CONTINUOUS']),'0','ENDTAB','0','ENDSEC',
   '0','SECTION','2','ENTITIES'];
  return [...head,...out,'0','ENDSEC','0','EOF'].join('\r\n')+'\r\n';
+}
+
+/* geometría de una habitación girada y desplazada (tf) para colocarla en la vivienda */
+function houseGeom(r,tf){
+ const g=RoomPlan.geometry(r);if(!tf||(!tf.x&&!tf.y&&!tf.rot))return g;
+ const a=(tf.rot||0)*Math.PI/180,c=Math.round(Math.cos(a)*1e6)/1e6,sn=Math.round(Math.sin(a)*1e6)/1e6,T=p=>({x:p.x*c-p.y*sn+(tf.x||0),y:p.x*sn+p.y*c+(tf.y||0)});
+ const map=new Map(),P=p=>{if(!map.has(p))map.set(p,T(p));return map.get(p)};
+ return{...g,points:g.points.map(P),segments:g.segments.map(sg=>({...sg,a:P(sg.a),b:P(sg.b)}))};
 }
 /* Elementos de pared y referencias de acotación compartidas por planta/alzados. */
 const roomElementName=type=>({door:'Puerta',window:'Ventana',switch:'Interruptor',socket:'Enchufe'}[type]||'Elemento');
@@ -5551,9 +5581,11 @@ function roomQuantities(r){
   return{floor:g.areaMm2/1e6,walls:Math.max(0,(perim*h-holes)/1e6),perim:perim/1000,skirting:Math.max(0,(perim-doors)/1000),h:h/1000,complete:g.complete};
 }
 const PRESU_DEF=[{k:'walls',c:'Pintura de paredes',u:'m²'},{k:'floor',c:'Techo',u:'m²'},{k:'floor',c:'Suelo',u:'m²'},{k:'skirting',c:'Rodapié',u:'m'}];
-function openPresupuesto(){
-  if(!ROOMUI.model)throw Error('Completa el contorno antes de hacer el presupuesto');
-  const r=RoomPlan.clean(ROOMUI.model),q=roomQuantities(r),mem=SET.presu||{};
+/* sumar las cantidades de varias habitaciones (vivienda completa) */
+function sumQuantities(list){const t={floor:0,walls:0,perim:0,skirting:0,h:0,complete:true};list.forEach(q=>{t.floor+=q.floor;t.walls+=q.walls;t.perim+=q.perim;t.skirting+=q.skirting;t.h=Math.max(t.h,q.h);if(!q.complete)t.complete=false});return t}
+function openPresupuesto(opts){
+  if(!opts){if(!ROOMUI.model)throw Error('Completa el contorno antes de hacer el presupuesto');const rr=RoomPlan.clean(ROOMUI.model);opts={name:rr.name,q:roomQuantities(rr)}}
+  const r={name:opts.name},q=opts.q,mem=SET.presu||{};
   const n2=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
   const lines=PRESU_DEF.map(d=>({...d,qty:+(q[d.k]||0).toFixed(2),price:(mem.prices||{})[d.c]??'',on:(mem.off||[]).indexOf(d.c)<0}));
   (mem.extra||[]).forEach(x=>lines.push({c:x.c,u:x.u||'ud',qty:1,price:x.price??'',on:true,extra:true}));
@@ -5561,7 +5593,7 @@ function openPresupuesto(){
     <input type="text" data-c value="${esc(l.c)}" aria-label="Concepto"><input type="text" inputmode="decimal" data-q value="${l.qty?String(l.qty).replace('.',','):''}" aria-label="Cantidad"><span class="sub">${esc(l.u)}</span>
     <input type="text" inputmode="decimal" data-p value="${l.price===''?'':String(l.price).replace('.',',')}" placeholder="€/${esc(l.u)}" aria-label="Precio por ${esc(l.u)}"></div>`;
   const m=openModal(`<form class="sheet presu" autocomplete="off"><h2>Presupuesto · ${esc(r.name)}</h2>
-    <p class="note">Medidas del plano: suelo ${n2(q.floor)} m² · paredes ${n2(q.walls)} m² (sin puertas ni ventanas) · perímetro ${n2(q.perim)} m${q.h?'':' · <b>falta la altura</b> para calcular las paredes'}${q.complete?'':' · <b>el plano no está completo</b>: revisa las cantidades'}.</p>
+    <p class="note">Medidas del plano: suelo ${n2(q.floor)} m² · paredes ${n2(q.walls)} m² (sin puertas ni ventanas) · perímetro ${n2(q.perim)} m${q.h?'':' · <b>falta la altura</b> para calcular las paredes'}${opts.rooms?` · ${opts.rooms} habitaciones`:''}${q.complete?'':' · <b>el plano no está completo</b>: revisa las cantidades'}.</p>
     <div class="presu-head sub"><span></span><span>Concepto</span><span>Cantidad</span><span></span><span>Precio</span></div>
     <div id="presuRows">${lines.map(row).join('')}</div>
     <button type="button" class="btn ghost" data-add>+ Añadir concepto</button>
@@ -5590,7 +5622,7 @@ function openPresupuesto(){
     if(dias){const v=new Date(hoy.getTime()+dias*864e5);pdf.text(`Válido hasta: ${v.toLocaleDateString('es-ES')}`,R,y+5,{align:'right'})}
     y+=12;if(yo){pdf.setFontSize(9);pdf.splitTextToSize(yo,90).forEach(s=>{pdf.text(s,L,y);y+=4.5})}
     y+=3;pdf.setFontSize(10);if(cli){pdf.setFont('helvetica','bold');pdf.text('Cliente: ',L,y);pdf.setFont('helvetica','normal');pdf.text(cli,L+16,y);y+=6}
-    pdf.text(`Obra: ${r.name} · suelo ${n2(q.floor)} m² · paredes ${n2(q.walls)} m²${q.h?` · altura ${n2(q.h)} m`:''}`,L,y);y+=9;
+    pdf.text(`Obra: ${r.name} · suelo ${n2(q.floor)} m² · paredes ${n2(q.walls)} m²${q.h?` · altura ${n2(q.h)} m`:''}${opts.rooms?` · ${opts.rooms} habitaciones`:''}`,L,y);y+=9;
     const cols=[L,118,140,165,R];pdf.setFillColor(235,235,235);pdf.rect(L,y-5,R-L,7.5,'F');pdf.setFont('helvetica','bold');
     pdf.text('Concepto',cols[0]+2,y);pdf.text('Cantidad',cols[1]+12,y,{align:'right'});pdf.text('Precio',cols[3]-2,y,{align:'right'});pdf.text('Importe',cols[4]-2,y,{align:'right'});pdf.setFont('helvetica','normal');y+=8;
     for(const l of t.ls){const txt=pdf.splitTextToSize(l.c,cols[1]-cols[0]-6);if(y+txt.length*5>270){pdf.addPage();y=20}
@@ -5602,6 +5634,128 @@ function openPresupuesto(){
     pdf.setFontSize(8);pdf.setTextColor(140);pdf.text('Cantidades calculadas con MedLoM a partir del plano medido.',L,290);
     m.close(true);const safe=(r.name||'Plano').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,60);
     shareSheet(pdf.output('blob'),filePre('Presupuesto '+safe)+'.pdf',[])};
+}
+/* ================= vivienda completa: varias habitaciones de un proyecto en un mismo plano =================
+   Cada habitación se arrastra y se gira; al acercar una esquina a otra, encaja sola.
+   La colocación se guarda en el proyecto (roomLayout) y viaja con la sincronización y las copias. */
+const HOUSE={id:null,sel:null,layout:null,drag:null,vb:null};/* vb: encuadre del dibujo, fijo mientras colocas */
+function openHouse(projectId){pushView({v:'house',id:projectId});}
+function houseRooms(p){const out=[];for(const x of Array.isArray(p?.rooms)?p.rooms:[]){try{out.push(RoomPlan.clean(x))}catch(e){}}return out}
+/* colocación de partida: las habitaciones sin posición se ponen en fila, a 1 m unas de otras */
+function houseLayout(p,rooms){
+  const lay=cleanRoomLayout(p.roomLayout);let cursor=-Infinity;
+  rooms.forEach(r=>{if(lay[r.id]){const b=houseBox(r,lay[r.id]);cursor=Math.max(cursor,b.x1)}});
+  if(cursor===-Infinity)cursor=0;else cursor+=1000;
+  rooms.forEach(r=>{if(lay[r.id])return;const b=houseBox(r,{x:0,y:0,rot:0});lay[r.id]={x:Math.round(cursor-b.x0),y:Math.round(-b.y0),rot:0};cursor+=b.x1-b.x0+1000});
+  return lay;
+}
+function houseBox(r,tf){const g=houseGeom(r,tf);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;g.points.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});return{x0,y0,x1,y1}}
+function houseBounds(rooms,lay){let b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};rooms.forEach(r=>{const q=houseBox(r,lay[r.id]);b={x0:Math.min(b.x0,q.x0),y0:Math.min(b.y0,q.y0),x1:Math.max(b.x1,q.x1),y1:Math.max(b.y1,q.y1)}});return b}
+const HOUSE_FILL=['#ffb21a','#2ee59d','#4aa8ff','#ff6b8b','#b48cff','#ffd84a','#3fd6d0','#ff9a52'];
+/* dibujo de la vivienda; exp=true para PDF (colores fijos, fondo blanco) */
+function houseSvg(rooms,lay,{sel=null,exp=false,vb=null}={}){
+  const b=vb||houseBounds(rooms,lay),size=Math.max(b.x1-b.x0,b.y1-b.y0,2000)*(vb?0.8:1),m=size*0.08,fs=size/42;
+  const box=vb?vb:{x0:b.x0-m,y0:b.y0-m,x1:b.x1+m,y1:b.y1+m};
+  const ink=exp?'#222':'var(--fg)',sub=exp?'#555':'var(--muted)';
+  let out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x0} ${box.y0} ${box.x1-box.x0} ${box.y1-box.y0}" width="${exp?1600:'100%'}" ${exp?`height="${Math.round(1600*(box.y1-box.y0)/(box.x1-box.x0))}"`:''} font-family="system-ui,Segoe UI,Arial,sans-serif" style="touch-action:none;display:block">`;
+  if(exp)out+=`<rect x="${box.x0}" y="${box.y0}" width="${box.x1-box.x0}" height="${box.y1-box.y0}" fill="#fff"/>`;
+  rooms.forEach((r,i)=>{const g=houseGeom(r,lay[r.id]),col=HOUSE_FILL[i%HOUSE_FILL.length],pts=g.points.slice(0,-1).map(p=>`${p.x},${p.y}`).join(' ');
+    let cx=0,cy=0;g.points.slice(0,-1).forEach(p=>{cx+=p.x;cy+=p.y});const n=Math.max(1,g.points.length-1);cx/=n;cy/=n;
+    out+=`<g data-house-room="${esc(r.id)}" style="cursor:move"><polygon points="${pts}" fill="${col}" fill-opacity="${r.id===sel?0.42:0.22}" style="stroke:${r.id===sel?col:ink}" stroke-width="${size/(r.id===sel?220:320)}" stroke-linejoin="round"/>`;
+    /* puertas y ventanas como en el plano de la habitación */
+    g.segments.forEach(s=>{const w=r.walls.find(x=>x.id===s.id),dx=s.b.x-s.a.x,dy=s.b.y-s.a.y,L=Math.hypot(dx,dy)||1;
+      (w?.openings||[]).filter(o=>o.type==='door'||o.type==='window').forEach(o=>{const t0=o.offsetMm/L,t1=(o.offsetMm+o.widthMm)/L;
+        out+=`<line x1="${s.a.x+dx*t0}" y1="${s.a.y+dy*t0}" x2="${s.a.x+dx*t1}" y2="${s.a.y+dy*t1}" stroke="${o.type==='door'?'#e5322d':'#2a7de1'}" stroke-width="${size/160}" ${o.type==='door'?`stroke-dasharray="${size/90} ${size/150}"`:''}/>`})});
+    const area=g.areaMm2?(g.areaMm2/1e6).toFixed(2).replace('.',',')+' m²':'sin cerrar';
+    out+=`<text x="${cx}" y="${cy}" text-anchor="middle" font-size="${fs}" font-weight="700" style="fill:${ink};stroke:none" pointer-events="none">${esc(r.name)}</text><text x="${cx}" y="${cy+fs*1.25}" text-anchor="middle" font-size="${fs*0.8}" style="fill:${sub};stroke:none" pointer-events="none">${area}</text></g>`});
+  return out+'</svg>';
+}
+function houseTotals(rooms){return rooms.map(r=>({r,q:roomQuantities(r)}))}
+function renderHouse(){
+  const p=projById(HOUSE.id),rooms=houseRooms(p);
+  if(!p||!rooms.length){roomView.innerHTML=`<header class="top band"><button class="ib" data-room-back aria-label="Volver">${IC.back}</button><div class="brand"><b>Vivienda</b></div></header><div class="scroll band"><div class="empty"><b>Este proyecto no tiene planos</b>Crea las habitaciones en Plano › Nuevo plano y elige este proyecto.</div></div>`;return}
+  HOUSE.layout=houseLayout({roomLayout:HOUSE.layout||p.roomLayout},rooms);/* las habitaciones nuevas se ponen al final */
+  if(HOUSE.sel&&!rooms.some(r=>r.id===HOUSE.sel))HOUSE.sel=null;
+  {const b=houseBounds(rooms,HOUSE.layout),size=Math.max(b.x1-b.x0,b.y1-b.y0,2000),m=size*0.12,v=HOUSE.vb;
+   if(!v||b.x0<v.x0||b.y0<v.y0||b.x1>v.x1||b.y1>v.y1)HOUSE.vb={x0:b.x0-m,y0:b.y0-m,x1:b.x1+m,y1:b.y1+m}}
+  const tot=houseTotals(rooms),sum=sumQuantities(tot.map(t=>t.q)),n2=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const selR=rooms.find(r=>r.id===HOUSE.sel);
+  roomView.innerHTML=`<header class="top band"><button class="ib" data-room-back aria-label="Volver">${IC.back}</button><div class="brand"><b>${esc(p.name)}</b><span class="sub">Vivienda · ${rooms.length} ${rooms.length===1?'habitación':'habitaciones'}</span></div></header>
+  <div class="scroll band house-work"><section class="house-stage-wrap"><div class="house-stage" id="houseStage" aria-label="Plano de la vivienda: arrastra cada habitación para colocarla">${houseSvg(rooms,HOUSE.layout,{sel:HOUSE.sel,vb:HOUSE.vb})}</div>
+    <div class="house-tools"><span class="sub" id="houseHint">${selR?`<b>${esc(selR.name)}</b> seleccionada`:'Arrastra cada habitación a su sitio; las esquinas encajan solas.'}</span>
+      <button class="btn ghost" data-house="rotl" ${selR?'':'disabled'} aria-label="Girar a la izquierda">↶ Girar</button><button class="btn ghost" data-house="rotr" ${selR?'':'disabled'} aria-label="Girar a la derecha">Girar ↷</button><button class="btn ghost" data-house="edit" ${selR?'':'disabled'}>Editar habitación</button><button class="btn ghost" data-house="reset">Recolocar todo</button></div></section>
+  <section class="house-side"><table class="house-table"><thead><tr><th>Habitación</th><th>Suelo</th><th>Paredes</th><th>Perímetro</th></tr></thead><tbody>
+    ${tot.map(({r,q})=>`<tr data-house-pick="${esc(r.id)}" class="${r.id===HOUSE.sel?'on':''}"><td>${esc(r.name)}${q.complete?'':' <span class="sub">(incompleta)</span>'}</td><td>${n2(q.floor)} m²</td><td>${q.h?n2(q.walls)+' m²':'<span class="sub">sin altura</span>'}</td><td>${n2(q.perim)} m</td></tr>`).join('')}
+    </tbody><tfoot><tr><th>Total</th><th>${n2(sum.floor)} m²</th><th>${n2(sum.walls)} m²</th><th>${n2(sum.perim)} m</th></tr></tfoot></table>
+    <div class="col house-export"><button class="btn primary" data-house="pdf">Plano de la vivienda PDF</button><button class="btn ghost" data-house="dxf">Vivienda DXF (CAD)</button><button class="btn ghost" data-house="presu">Presupuesto de la vivienda</button><button class="btn ghost" data-house="new">+ Añadir habitación</button></div></section></div>`;
+}
+function houseSave(){const p=projById(HOUSE.id);if(!p)return;clearTimeout(houseSave.t);houseSave.t=setTimeout(async()=>{try{const n={...p,roomLayout:cleanRoomLayout(HOUSE.layout),updated:stamp(p.updated)};await put('projects',n);Object.assign(p,n);scheduleSync()}catch(e){toast('No se pudo guardar la colocación')}},400)}
+/* arrastrar: la habitación sigue al dedo; si una esquina queda cerca de otra, se pega a ella */
+roomView.addEventListener('pointerdown',e=>{
+  if(stack[stack.length-1]?.v!=='house')return;const stage=e.target.closest('#houseStage');if(!stage)return;
+  const gEl=e.target.closest('[data-house-room]'),svg=stage.querySelector('svg');if(!svg)return;
+  /* siempre con el dibujo que está en pantalla (se rehace al seleccionar y al mover) */
+  const pt=ev=>{const sv=roomView.querySelector('#houseStage svg')||svg,q=sv.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;return q.matrixTransform(sv.getScreenCTM().inverse())};
+  if(!gEl){if(HOUSE.sel){HOUSE.sel=null;renderHouse()}return}
+  const id=gEl.dataset.houseRoom,p0=pt(e),vb=svg.viewBox.baseVal;
+  HOUSE.drag={id,p0,t0:{...HOUSE.layout[id]},vb:{x0:vb.x,y0:vb.y,x1:vb.x+vb.width,y1:vb.y+vb.height},pt,moved:false};
+  if(HOUSE.sel!==id){HOUSE.sel=id;renderHouse()}
+  try{roomView.querySelector('#houseStage').setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();
+});
+roomView.addEventListener('pointermove',e=>{
+  const d=HOUSE.drag;if(!d||stack[stack.length-1]?.v!=='house')return;
+  const stage=roomView.querySelector('#houseStage'),svg=stage&&stage.querySelector('svg');if(!svg)return;
+  const q=d.pt(e),dx=q.x-d.p0.x,dy=q.y-d.p0.y;if(!d.moved&&Math.hypot(dx,dy)<(d.vb.x1-d.vb.x0)/150)return;d.moved=true;
+  const rooms=houseRooms(projById(HOUSE.id)),me=rooms.find(r=>r.id===d.id);if(!me)return;
+  let t={...d.t0,x:d.t0.x+dx,y:d.t0.y+dy};
+  /* encajar: la esquina propia más cercana a una esquina de otra habitación */
+  const tol=Math.max(150,(d.vb.x1-d.vb.x0)/40),mine=houseGeom(me,t).points;let best=null;
+  rooms.forEach(r=>{if(r.id===d.id)return;houseGeom(r,HOUSE.layout[r.id]).points.forEach(o=>mine.forEach(a=>{const dd=Math.hypot(o.x-a.x,o.y-a.y);if(dd<tol&&(!best||dd<best.d))best={d:dd,x:o.x-a.x,y:o.y-a.y}}))});
+  if(best){t.x+=best.x;t.y+=best.y}else{t.x=Math.round(t.x/50)*50;t.y=Math.round(t.y/50)*50}
+  HOUSE.layout[d.id]={x:Math.round(t.x),y:Math.round(t.y),rot:t.rot};
+  stage.innerHTML=houseSvg(rooms,HOUSE.layout,{sel:HOUSE.sel,vb:d.vb});
+  const h=roomView.querySelector('#houseHint');if(h)h.textContent=best?'Encajada con otra habitación':'Suelta para dejarla aquí';
+});
+const houseUp=()=>{const d=HOUSE.drag;if(!d)return;HOUSE.drag=null;if(d.moved){houseSave();renderHouse()}};
+roomView.addEventListener('pointerup',houseUp);roomView.addEventListener('pointercancel',houseUp);
+roomView.addEventListener('click',async e=>{
+  if(stack[stack.length-1]?.v!=='house')return;
+  const row=e.target.closest('[data-house-pick]');if(row){HOUSE.sel=row.dataset.housePick;renderHouse();return}
+  const b=e.target.closest('[data-house]');if(!b||b.disabled)return;
+  const p=projById(HOUSE.id),rooms=houseRooms(p),a=b.dataset.house;
+  try{
+    if(a==='rotl'||a==='rotr'){const r=rooms.find(x=>x.id===HOUSE.sel);if(!r)return;const t=HOUSE.layout[r.id],before=houseBox(r,t),cx=(before.x0+before.x1)/2,cy=(before.y0+before.y1)/2;
+      const nt={...t,rot:((t.rot||0)+(a==='rotr'?90:270))%360},after=houseBox(r,nt);/* girar sobre su centro */
+      nt.x+=cx-(after.x0+after.x1)/2;nt.y+=cy-(after.y0+after.y1)/2;HOUSE.layout[r.id]={x:Math.round(nt.x),y:Math.round(nt.y),rot:nt.rot};houseSave();renderHouse()}
+    else if(a==='reset'){const y=await dialog('¿Recolocar todas las habitaciones?','Se ponen en fila otra vez y se pierde la colocación actual.',[{id:'y',label:'Recolocar',kind:'primary'},{id:'n',label:'Cancelar'}]);if(y!=='y')return;HOUSE.layout=houseLayout({roomLayout:{}},rooms);HOUSE.vb=null;houseSave();renderHouse()}
+    else if(a==='edit'){const r=p.rooms.find(x=>x.id===HOUSE.sel);if(r)startRoomEditor(r,p.id)}
+    else if(a==='new')newRoomForm(p.id);
+    else if(a==='presu')openPresupuesto({name:p.name,q:sumQuantities(houseTotals(rooms).map(t=>t.q)),rooms:rooms.length});
+    else if(a==='dxf'){const dxf=roomDxf(rooms.map(r=>({room:r,tf:HOUSE.layout[r.id]})));shareSheet(new Blob([Uint8Array.from(dxf,ch=>ch.charCodeAt(0)&255)],{type:'application/dxf'}),filePre(safeHouseName(p.name))+'.dxf',[])}
+    else if(a==='pdf')await housePdf(p,rooms);
+  }catch(err){toast(err.message||'No se pudo completar')}
+});
+const safeHouseName=n=>(n||'Vivienda').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,75)||'Vivienda';
+async function housePdf(p,rooms){
+  if(!window.jspdf?.jsPDF)throw Error('No está disponible el exportador PDF');
+  const busy=openModal('<div class="sheet"><h2>Preparando el plano…</h2><div class="spin"></div></div>');
+  try{const pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),u=roomUnit(),n2=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const svg=houseSvg(rooms,HOUSE.layout,{exp:true}),img=await roomSvgRaster(svg),vb=svg.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/),ratio=vb?(+vb[3])/(+vb[4]):1.4,iw=Math.min(269,170*ratio),ih=iw/ratio;
+    pdf.setFont('helvetica','bold');pdf.setFontSize(15);pdf.text(p.name,14,14);pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.text(`Vivienda · ${rooms.length} habitaciones`,14,21);
+    pdf.addImage(img,'PNG',(297-iw)/2,26,iw,ih,undefined,'FAST');
+    /* hoja 2: cuadro de superficies */
+    pdf.addPage('a4','landscape');pdf.setFont('helvetica','bold');pdf.setFontSize(15);pdf.text(p.name+' · superficies',14,16);
+    {const b=houseBounds(rooms,HOUSE.layout),size=Math.max(b.x1-b.x0,b.y1-b.y0,2000),m=size*0.12,v=HOUSE.vb;
+   if(!v||b.x0<v.x0||b.y0<v.y0||b.x1>v.x1||b.y1>v.y1)HOUSE.vb={x0:b.x0-m,y0:b.y0-m,x1:b.x1+m,y1:b.y1+m}}
+  const tot=houseTotals(rooms),sum=sumQuantities(tot.map(t=>t.q)),X=[14,120,165,210,255];let y=30;
+    pdf.setFontSize(10);pdf.setFillColor(235,235,235);pdf.rect(14,y-5,269,7.5,'F');['Habitación','Suelo','Paredes','Perímetro','Altura'].forEach((h,i)=>pdf.text(h,i?X[i]+28:X[i]+2,y,i?{align:'right'}:{}));pdf.setFont('helvetica','normal');y+=8;
+    tot.forEach(({r,q})=>{if(y>190){pdf.addPage('a4','landscape');y=20}pdf.text(r.name+(q.complete?'':' (incompleta)'),X[0]+2,y);pdf.text(n2(q.floor)+' m²',X[1]+28,y,{align:'right'});pdf.text(q.h?n2(q.walls)+' m²':'—',X[2]+28,y,{align:'right'});pdf.text(n2(q.perim)+' m',X[3]+28,y,{align:'right'});pdf.text(q.h?n2(q.h)+' m':'—',X[4]+28,y,{align:'right'});y+=7;pdf.setDrawColor(220);pdf.line(14,y-4.5,283,y-4.5)});
+    pdf.setFont('helvetica','bold');pdf.text('Total',X[0]+2,y+2);pdf.text(n2(sum.floor)+' m²',X[1]+28,y+2,{align:'right'});pdf.text(n2(sum.walls)+' m²',X[2]+28,y+2,{align:'right'});pdf.text(n2(sum.perim)+' m',X[3]+28,y+2,{align:'right'});
+    /* y una hoja por habitación con su planta acotada */
+    for(const r of rooms){pdf.addPage('a4','landscape');pdf.setFont('helvetica','bold');pdf.setFontSize(15);pdf.text(r.name,14,14);pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.text('Planta',14,21);
+      const s=RoomViews.plan(r,null,u,{},true),im=await roomSvgRaster(s),m=s.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/),rt=m?(+m[1])/(+m[2]):1000/660,w=Math.min(269,170*rt),h=w/rt;pdf.addImage(im,'PNG',(297-w)/2,26,w,h,undefined,'FAST')}
+    busy.close(true);shareSheet(pdf.output('blob'),filePre(safeHouseName(p.name)+' - vivienda')+'.pdf',[]);
+  }catch(e){busy.close(true);throw e}
 }
 /* ================= start ================= */
 (async()=>{
