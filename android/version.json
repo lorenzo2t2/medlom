@@ -1,10 +1,10 @@
 {
- "versionCode": 143,
- "versionName": "0.59.1",
+ "versionCode": 144,
+ "versionName": "0.60.0",
  "apk": "MedLoM.apk",
- "size": 39795602,
- "sha256": "3f7872b9634bb9b5ef335789c0faa4d53286cd8533e071e83a9c9a6f31d8d026",
+ "size": 39806682,
+ "sha256": "ccc4b0bf2e5f8baf6e4e2f7648ca453c4cce7ff7bd48f0bf35dc1945979306ff",
  "notes": [
-  "Seguridad: el motor de reconocimiento de furgonetas solo se usa si su huella coincide. Leer números: tinta más precisa, aprende tu letra de tus correcciones y zoom solo dentro de la foto. El script de Google solo se carga al conectar Drive. Se pueden compartir fotos con '..' en el nombre."
+  "Novedades: medidor láser también en la web (Chrome/Edge), dictar medidas por voz (botón VOZ), exportar el plano a DXF para CAD, presupuesto en PDF desde el plano y medir con la cámara (AR) en Chrome para Android."
  ]
 }

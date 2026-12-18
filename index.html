@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.59.1";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.60.0";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -890,6 +890,22 @@ button.rot-job-card{padding:0;text-align:left;font:inherit;color:var(--fg);backg
 .ap-zoom-btns{position:absolute;right:6px;bottom:6px;display:flex;gap:6px}
 .ap-zoom-btns button{width:40px;height:40px;border-radius:50%;border:1px solid #fff6;background:#000b;color:#fff;font:700 22px/1 system-ui,sans-serif;cursor:pointer}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:auto}
+
+/* presupuesto */
+.presu-head,.presu-row{display:grid;grid-template-columns:26px 1fr 72px 26px 78px;gap:6px;align-items:center}
+.presu-head{font-size:11px;margin-top:6px}
+.presu-row{margin:6px 0}.presu-row input[type=text]{min-width:0;padding:8px}
+.presu .field{display:flex;gap:8px}.presu .field .col{flex:1}
+
+/* medir con la cámara (realidad aumentada) */
+.ar-ov{position:fixed;inset:0;z-index:9999;pointer-events:none;color:#fff;font-family:var(--f-body,system-ui)}
+.ar-ov .ar-top,.ar-ov .ar-bot{position:absolute;left:12px;right:12px;pointer-events:auto;background:#000a;border-radius:14px;padding:12px;display:flex;gap:8px}
+.ar-ov .ar-top{top:12px;flex-direction:column}.ar-ov .ar-top small{opacity:.8}
+.ar-ov .ar-bot{bottom:20px;justify-content:space-between}
+.ar-cross{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border:3px solid #ffb21a;border-radius:50%}
+.ar-cross:before,.ar-cross:after{content:'';position:absolute;background:#ffb21a;left:50%;top:50%}
+.ar-cross:before{width:2px;height:60px;margin:-30px 0 0 -1px}.ar-cross:after{height:2px;width:60px;margin:-1px 0 0 -30px}
+.ar-cross.on{border-color:#2ee59d}.ar-cross.on:before,.ar-cross.on:after{background:#2ee59d}
 </style>
 
 <div class="app">
@@ -915,6 +931,8 @@ button.rot-job-card{padding:0;text-align:left;font:inherit;color:var(--fg);backg
       <button class="ib" id="eBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="titlebtn" id="eTitle" title="Cambiar nombre"><span class="brand"><b id="eName">Foto</b></span></button>
       <button id="laserBadge" type="button" hidden aria-label="Medidor láser" title="Medidor láser" style="background:none;cursor:pointer;font-family:var(--f-display);font-weight:700;font-size:12px;color:var(--accent-text);border:1.5px solid var(--accent);border-radius:999px;padding:1px 7px">LÁSER</button>
+      <button id="voiceBadge" type="button" hidden aria-label="Dictar una medida por voz" title="Dictar una medida por voz" style="background:none;cursor:pointer;font-family:var(--f-display);font-weight:700;font-size:12px;color:var(--accent-text);border:1.5px solid var(--accent);border-radius:999px;padding:1px 7px">VOZ</button>
+      <button id="arBadge" type="button" hidden aria-label="Medir con la cámara" title="Medir con la cámara (realidad aumentada)" style="background:none;cursor:pointer;font-family:var(--f-display);font-weight:700;font-size:12px;color:var(--accent-text);border:1.5px solid var(--accent);border-radius:999px;padding:1px 7px">AR</button>
       <button class="ib" id="eMenu" aria-label="Más opciones" title="Más opciones"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
       <button class="btn primary" id="eSave">Guardar</button>
     </header>
@@ -3466,7 +3484,7 @@ async function renderSettings(){
   <div class="sgroup"><h3>Rotulación y cálculo de material</h3><div class="scard">
     ${row('Materiales y precios','Tarifas fijas o tablas editables. Mínimo facturable de 1 m².','<button id="openRotMaterials" class="btn ghost">Editar</button>')}
   </div></div>
-  ${NATIVE&&hasLaser()?`<div class="sgroup"><h3>Medidor láser</h3><div class="scard">${laserRow()}</div></div>`:''}
+  ${hasLaser()?`<div class="sgroup"><h3>Medidor láser</h3><div class="scard">${laserRow()}</div></div>`:''}
   <div class="sgroup"><h3>Exportar y compartir</h3><div class="scard">
     ${row('Peso de PDF y fotos exportadas','Media se ve bien en pantalla y en papel y pesa unas 4 veces menos que Alta. Ligera es la mejor para WhatsApp.',segH('expQuality',[['high','Alta'],['medium','Media'],['light','Ligera']]))}
     ${row('Tamaño de página del PDF','',segH('pdfPage',[['a4','A4'],['a3','A3'],['letter','Carta']]))}
@@ -3547,16 +3565,16 @@ $('#settings').addEventListener('click',async e=>{
   if(sb){let k=sb.parentElement.dataset.k;const v=sb.dataset.v;if(k==='temaClasico')k='tema';if(k==='tema'){SET.look=null;if(SET.fontD==='tema')SET.fontD='barlow';if(SET.fontB==='tema')SET.fontB='atkinson'}SET[k]=(['loupeZoom','roomSnap','roomCorner','roomRound','closeTol','roomHeight'].includes(k))?+v:v;if(k==='tema'&&SET.colors)SET.colors={...SET.colors,on:false};if(k==='unit')lastUnit=v;saveSettings();applySettings();renderSettings();return}
   const la=e.target.closest('[data-laser]');
   if(la){const a=la.dataset.laser;
-    if(a==='scan'||a==='scanall'){LASER.found=[];LASER.state='scanning';renderSettings();try{NATIVE.laserScan(a==='scanall')}catch(err){}}
+    if(a==='scan'||a==='scanall'){LASER.found=[];LASER.state='scanning';renderSettings();try{LAPI.laserScan(a==='scanall')}catch(err){}}
     else if(a==='learn')openLaserLearn();
     else if(a==='tuya')openLaserTuya();
-    else if(a==='tuyaoff'){SET.laserTuya=null;saveSettings();try{NATIVE.laserTuya('','','')}catch(err){}renderSettings();toast('Código Tuya quitado')}
+    else if(a==='tuyaoff'){SET.laserTuya=null;saveSettings();try{LAPI.laserTuya('','','')}catch(err){}renderSettings();toast('Código Tuya quitado')}
     else if(a==='diag')openLaserDiag();
     else if(a==='forget'){SET.laserRule=null;saveSettings();renderSettings()}
-    else if(a==='off'){try{NATIVE.laserDisconnect()}catch(err){}}
+    else if(a==='off'){try{LAPI.laserDisconnect()}catch(err){}}
     else if(a==='reconnect'){if(SET.laser&&SET.laser.addr){laserConnectNow(SET.laser.addr,SET.laser.name)}}
     else if(a==='forgetdev'){const d=SET.laser;if(!d)return;const r=await dialog('¿Olvidar el medidor?',`MedLoM dejará de conectarse a «${d.name||d.addr}».${SET.laserRule?' También se borra la lectura que le enseñaste.':''}`,[{id:'y',label:'Olvidar',kind:'danger'},{id:'n',label:'Cancelar'}]);
-      if(r!=='y')return;try{NATIVE.laserDisconnect()}catch(err){}SET.laser=null;SET.laserRule=null;LASER.state='';LASER.msg='';saveSettings();renderSettings();toast('Medidor olvidado')}
+      if(r!=='y')return;try{LAPI.laserDisconnect()}catch(err){}SET.laser=null;SET.laserRule=null;LASER.state='';LASER.msg='';saveSettings();renderSettings();toast('Medidor olvidado')}
     else if(a==='dev'){const d=LASER.found[+la.dataset.i];if(d){if(SET.laser?.addr!==d.addr){SET.laserRule=null;LASER.raw=[];LASER.last=null;LASER.total=0}SET.laser={addr:d.addr,name:d.name};saveSettings();laserConnectNow(d.addr,d.name)}}
     return}
   const ja=e.target.closest('[data-jotta]');
@@ -3964,7 +3982,8 @@ try{if(SET.onedrive||SET.msClient){delete SET.onedrive;delete SET.msClient;if(SE
 
 /* ================= Bluetooth laser meter ================= */
 const LASER={state:'',msg:'',found:[],last:null};
-function hasLaser(){try{return !!(NATIVE&&NATIVE.hasLaser&&NATIVE.hasLaser())}catch(e){return false}}
+let MSRC='Láser';/* «Láser» o «Voz» en los avisos */
+function hasLaser(){try{return !!LAPI.hasLaser()}catch(e){return false}}
 window.__medlomLaserState=o=>{const quiet=LASER.auto&&o.state!=='connected';if(o.state!=='connecting')LASER.auto=false;LASER.state=o.state;LASER.generic=o.msg==='generic';LASER.msg=o.msg==='generic'?'':o.msg||'';if(o.state==='connected')toast('Medidor conectado: '+(o.name||''));if(o.msg&&o.state!=='connected'&&!quiet)toast(o.msg);if(!$('#settings').hidden)renderSettings();laserBadge();window.dispatchEvent(new Event("medlom-laser-state"))};
 window.__medlomLaserFound=o=>{LASER.found=o.devices||[];if(!$('#settings').hidden)renderSettings()};
 window.__medlomLaser=o=>{
@@ -3972,8 +3991,8 @@ window.__medlomLaser=o=>{
   if(LASER.fill){LASER.fill(m);LASER.last=null;return}
   if(laserToField(m)||laserToRoom(m)){LASER.last=null;buzz();return}
   if(rec&&!$('#editor').hidden&&sel>=0&&objs[sel]&&objs[sel].type==='dim'){const d=objs[sel];d.val=fmt(m*1000/TOMM[d.unit||'mm'],d.unit);d.auto=false;
-    if(d.ref){const n=parseNum(d.val);if(n>0)setPpmm(len(d.a,d.b)/(n*TOMM[d.unit||'mm']))}recalc();commit();render();LASER.last=null;toast(`Láser: ${fmt(m,'m')} m aplicado a la cota`);buzz();return}
-  toast(`Láser: ${fmt(m,'m')} m · ${rec?'se usará en la próxima cota':'abre una foto y selecciona una cota'}`);buzz();
+    if(d.ref){const n=parseNum(d.val);if(n>0)setPpmm(len(d.a,d.b)/(n*TOMM[d.unit||'mm']))}recalc();commit();render();LASER.last=null;toast(`${MSRC}: ${fmt(m,'m')} m aplicado a la cota`);buzz();return}
+  toast(`${MSRC}: ${fmt(m,'m')} m · ${rec?'se usará en la próxima cota':'abre una foto y selecciona una cota'}`);buzz();
 };
 function laserBadge(){const on=LASER.state==='connected';document.querySelectorAll('#laserBadge,[data-laser-btn]').forEach(b=>{b.hidden=!hasLaser();b.style.opacity=on?'1':'.55';b.style.borderStyle=on?'solid':'dashed';b.title=on?'Medidor láser conectado':'Medidor láser sin conectar: toca para conectar'})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#laserBadge,[data-laser-btn]');if(!b)return;
@@ -3995,7 +4014,7 @@ function laserRow(){
     ${dev?`<div class="srow"><div class="sl"><b>Conectar al abrir la app</b><small>Si está apagado o lejos, no se muestra ningún aviso.</small></div>${swH('laserAuto')}</div>
     <div class="srow"><div class="sl"><b>Medidor guardado: ${esc(dev.name||dev.addr||'')}</b><small>Olvídalo para que MedLoM deje de usarlo. Podrás volver a buscarlo cuando quieras.</small></div><button class="btn danger" data-laser="forgetdev">Olvidar</button></div>`:''}
     ${st==='connected'&&LASER.generic?`<div class="srow"><div class="sl"><b>${SET.laserRule?'Lectura aprendida':'Enseñar a leer el medidor'}</b><small>${SET.laserRule?'MedLoM ya sabe leer este medidor.':'Para medidores sin conexión conocida, como Mileseey: haz 2 o 3 mediciones y escribe lo que marca la pantalla.'}</small></div><div class="row"><button class="btn ghost" data-laser="diag">Diagnóstico</button><button class="btn ${SET.laserRule?'ghost':'primary'}" data-laser="learn">${SET.laserRule?'Volver a enseñar':'Enseñar'}</button>${SET.laserRule?'<button class="btn danger" data-laser="forget">Olvidar</button>':''}</div></div>`:''}
-    <div class="srow"><div class="sl"><b>Código Tuya (Smart Life)</b><small>${SET.laserTuya?'Código guardado. MedLoM lee tu medidor Mileseey «APP Version» (D5, D5T, DP20 Pro…). Cierra Smart Life antes de conectar.':'Para medidores Mileseey «APP Version» que usan la app Smart Life: pega aquí su código (id|uuid|clave).'}</small></div><div class="row"><button class="btn ${SET.laserTuya?'ghost':'primary'}" data-laser="tuya">${SET.laserTuya?'Cambiar':'Pegar código'}</button>${SET.laserTuya?'<button class="btn danger" data-laser="tuyaoff">Quitar</button>':''}</div></div>
+    ${NATIVE?`<div class="srow"><div class="sl"><b>Código Tuya (Smart Life)</b><small>${SET.laserTuya?'Código guardado. MedLoM lee tu medidor Mileseey «APP Version» (D5, D5T, DP20 Pro…). Cierra Smart Life antes de conectar.':'Para medidores Mileseey «APP Version» que usan la app Smart Life: pega aquí su código (id|uuid|clave).'}</small></div><div class="row"><button class="btn ${SET.laserTuya?'ghost':'primary'}" data-laser="tuya">${SET.laserTuya?'Cambiar':'Pegar código'}</button>${SET.laserTuya?'<button class="btn danger" data-laser="tuyaoff">Quitar</button>':''}</div></div>`:'<div class="srow"><div class="sl"><small>En la web el navegador pide permiso al buscar: elige tu medidor en su lista. Funciona en Chrome y Edge (Android y PC), no en iPhone. Los Mileseey de Smart Life solo van en la app de Android.</small></div></div>'}
     ${found.length&&st!=='connected'?`<div class="srow"><div class="plist" style="width:100%">${found.map((d,i)=>`<button data-laser="dev" data-i="${i}">${esc(d.name)}<span>${esc(d.addr)}</span></button>`).join('')}</div></div>`:''}`;
 }
 
@@ -4069,8 +4088,8 @@ function openLaserLearn(){
 
 /* medidores Tuya / Smart Life: el código es id|uuid|clave y se guarda solo en este móvil */
 function laserConnectNow(addr,name){
-  try{if(SET.laserTuya)NATIVE.laserTuya(SET.laserTuya.id,SET.laserTuya.uuid,SET.laserTuya.key)}catch(e){}
-  try{NATIVE.laserConnect(addr,name)}catch(e){}
+  try{if(SET.laserTuya)LAPI.laserTuya(SET.laserTuya.id,SET.laserTuya.uuid,SET.laserTuya.key)}catch(e){}
+  try{LAPI.laserConnect(addr,name)}catch(e){}
 }
 function openLaserTuya(){
   const m=openModal(`<form class="sheet" autocomplete="off"><h2>Código Tuya del medidor</h2>
@@ -4082,7 +4101,7 @@ function openLaserTuya(){
   f.querySelector('[data-c]').onclick=()=>m.close();
   f.onsubmit=e=>{e.preventDefault();const p=f.querySelector('#tyC').value.trim().split('|').map(x=>x.trim());
     if(p.length!==3||!p[0]||!p[1]||p[2].length<6){f.querySelector('#tyM').textContent='Faltan partes: tiene que ser id|uuid|clave.';return}
-    SET.laserTuya={id:p[0],uuid:p[1],key:p[2]};saveSettings();try{NATIVE.laserTuya(p[0],p[1],p[2])}catch(err){}
+    SET.laserTuya={id:p[0],uuid:p[1],key:p[2]};saveSettings();try{LAPI.laserTuya(p[0],p[1],p[2])}catch(err){}
     m.close(true);toast('Código guardado');renderSettings()};
   setTimeout(()=>f.querySelector('#tyC').focus(),60);
 }
@@ -4102,15 +4121,169 @@ function laserToField(m){
     if(el.id==='roomLength')applyRoomLength(true);
     else if(el.id==='roomHeight'){try{flushRoomInputs(true)}catch(e){toast(e.message)}}
     else el.dispatchEvent(new Event('change',{bubbles:true}));
-    toast(`Láser: ${fmt(m,'m')} m → ${r.v} ${r.u}`);return true}
+    toast(`${MSRC}: ${fmt(m,'m')} m → ${r.v} ${r.u}`);return true}
   if(el.tagName!=='TEXTAREA'&&!el.closest('.sheet,#rooms'))return false;
   const txt=fmt(m,'m')+' m',a=el.selectionStart??el.value.length,b=el.selectionEnd??a;
   el.value=el.value.slice(0,a)+txt+el.value.slice(b);try{el.setSelectionRange(a+txt.length,a+txt.length)}catch(e){}
-  el.dispatchEvent(new Event('input',{bubbles:true}));toast(`Láser: ${txt} escrito en el texto`);return true}
+  el.dispatchEvent(new Event('input',{bubbles:true}));toast(`${MSRC}: ${txt} escrito en el texto`);return true}
 function laserToRoom(m){
   if(!roomOpen())return false;const el=$('#roomLength');if(!el)return false;
   if(roomPendingSel()){toast('Este tramo está pendiente de cálculo: mide primero los demás de su lado');return true}
-  try{const r=roomVal(m);el.value=String(r.v);ROOMUI.pending=true;applyRoomLength(true);toast(`Láser: ${fmt(m,'m')} m en la pared (${r.v} ${r.u})`);return true}catch(e){toast(e.message);return true}}
+  try{const r=roomVal(m);el.value=String(r.v);ROOMUI.pending=true;applyRoomLength(true);toast(`${MSRC}: ${fmt(m,'m')} m en la pared (${r.v} ${r.u})`);return true}catch(e){toast(e.message);return true}}
+/* ================= medidor láser en la versión web (Web Bluetooth: Chrome/Edge en Android y PC) =================
+   Hace lo mismo que Laser.java en la app de Android y avisa a la app con las mismas funciones
+   (__medlomLaserState, __medlomLaser, __medlomLaserRaw), así el resto de MedLoM no nota la diferencia. */
+const WEBLASER=(()=>{
+  const LEICA_SVC='3ab10100-f831-4395-b29d-570977d5bf94',LEICA_DIST='3ab10101-f831-4395-b29d-570977d5bf94';
+  const BOSCH_SVC='02a6c0d0-0451-4000-b000-fb3210111989',BOSCH_CHR='02a6c0d1-0451-4000-b000-fb3210111989';
+  const BOSCH_SYNC=new Uint8Array([0xC0,0x55,0x02,0x01,0x00,0x1A]);
+  /* servicios que el navegador nos deja abrir: los conocidos y los «puerto serie» que usan muchos medidores genéricos */
+  const EXTRA=['0000ffe0-0000-1000-8000-00805f9b34fb','0000fff0-0000-1000-8000-00805f9b34fb','0000ffb0-0000-1000-8000-00805f9b34fb','0000ff00-0000-1000-8000-00805f9b34fb',
+    '0000a201-0000-1000-8000-00805f9b34fb','0000fd50-0000-1000-8000-00805f9b34fb','6e400001-b5a3-f393-e0a9-e50e24dcca9e','0000180a-0000-1000-8000-00805f9b34fb'];
+  const SERVICES=[LEICA_SVC,BOSCH_SVC,...EXTRA];
+  const PREFIX=['DISTO','GLM','BOSCH','Bosch','LEICA','Leica','PLR','Zamo','ZAMO','Mileseey','MILESEEY','Laser','LASER','STABILA','Stabila','Hilti','HILTI','DeWALT','DEWALT'];
+  let dev=null,gatt=null,name='',chars=[],devices=new Map();
+  const ok=()=>!!(navigator.bluetooth&&window.isSecureContext);
+  const send=(fn,o)=>{try{window[fn]&&window[fn](o)}catch(e){console.error(e)}};
+  const state=(s,msg)=>send('__medlomLaserState',{state:s,name,msg:msg||undefined});
+  const hex=dv=>{let t='';for(let i=0;i<dv.byteLength;i++)t+=dv.getUint8(i).toString(16).padStart(2,'0');return t};
+  function onValue(c,generic){const v=c.value;if(!v||!v.byteLength)return;let m=null;
+    if(!generic&&c.uuid===LEICA_DIST&&v.byteLength>=4)m=v.getFloat32(0,true);
+    else if(!generic&&c.uuid===BOSCH_CHR&&v.byteLength>=11&&v.getUint8(0)===0xC0&&v.getUint8(1)===0x55&&v.getUint8(2)===0x10)m=v.getFloat32(7,true);
+    if(m!=null){if(isFinite(m)&&m>0&&m<500)send('__medlomLaser',{m,name});return}
+    if(generic)send('__medlomLaserRaw',{uuid:c.uuid,hex:hex(v),via:'n',name})}
+  async function listen(c,generic){c.addEventListener('characteristicvaluechanged',()=>onValue(c,generic));await c.startNotifications();chars.push(c)}
+  async function open(d){
+    dev=d;name=d.name||'Medidor láser';chars=[];devices.set(d.id,d);
+    d.addEventListener('gattserverdisconnected',()=>{if(dev===d){gatt=null;state('idle','Medidor desconectado')}});
+    state('connecting');
+    try{gatt=await d.gatt.connect();
+      let svc=null;
+      try{svc=await gatt.getPrimaryService(LEICA_SVC);await listen(await svc.getCharacteristic(LEICA_DIST),false)}catch(e){svc=null}
+      if(!svc)try{svc=await gatt.getPrimaryService(BOSCH_SVC);const c=await svc.getCharacteristic(BOSCH_CHR);await listen(c,false);
+        try{await (c.writeValueWithResponse?c.writeValueWithResponse(BOSCH_SYNC):c.writeValue(BOSCH_SYNC))}catch(e){}}catch(e){svc=null}
+      let generic=false,info=null;
+      if(!svc){generic=true;info={name,services:[]};
+        for(const s of await gatt.getPrimaryServices().catch(()=>[])){const it={uuid:s.uuid,chars:[]};info.services.push(it);
+          for(const c of await s.getCharacteristics().catch(()=>[])){const p=c.properties;it.chars.push({uuid:c.uuid,p:[p.read&&'R',p.write&&'W',p.writeWithoutResponse&&'w',p.notify&&'N',p.indicate&&'I'].filter(Boolean).join('')});
+            if(p.notify||p.indicate)try{await listen(c,true)}catch(e){}}}
+        send('__medlomLaserInfo',info);
+        if(!chars.length)throw Error('Este medidor no envía las medidas por Bluetooth al navegador');}
+      state('connected',generic?'generic':null);
+    }catch(e){try{d.gatt.disconnect()}catch(x){}gatt=null;state('error','No se pudo conectar: '+(e&&e.message||e))}
+  }
+  return{
+    ok,
+    /* el navegador enseña su propia lista de aparatos; al elegir uno, se conecta */
+    async scan(all){
+      if(!ok()){state('error','Este navegador no tiene Bluetooth. Usa Chrome o Edge (en iPhone no está disponible).');return}
+      try{const d=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:SERVICES}:{filters:[{services:[LEICA_SVC]},{services:[BOSCH_SVC]},...PREFIX.map(p=>({namePrefix:p}))],optionalServices:SERVICES});
+        const f={addr:d.id,name:d.name||'Medidor láser'};send('__medlomLaserFound',{devices:[f]});
+        if(SET.laser?.addr!==f.addr){SET.laserRule=null;LASER.raw=[];LASER.last=null;LASER.total=0}
+        SET.laser=f;saveSettings();await open(d)}
+      catch(e){state(dev&&gatt?'connected':'idle',e&&e.name==='NotFoundError'?'':'No se pudo buscar: '+(e&&e.message||e))}},
+    async connect(addr){
+      let d=devices.get(addr);
+      if(!d&&navigator.bluetooth.getDevices)try{d=(await navigator.bluetooth.getDevices()).find(x=>x.id===addr)}catch(e){}
+      if(!d){state('idle',LASER.auto?'':'Pulsa «Buscar» y elige el medidor: el navegador pide permiso cada vez que abres la web');return}
+      await open(d)},
+    disconnect(){const d=dev;dev=null;gatt=null;chars=[];try{d&&d.gatt.disconnect()}catch(e){}state('idle')}
+  };
+})();
+/* misma forma que el puente de Android, para que Ajustes y el botón LÁSER funcionen igual */
+const LAPI=NATIVE&&NATIVE.hasLaser?NATIVE:{
+  hasLaser:()=>WEBLASER.ok(),laserScan:a=>WEBLASER.scan(a),laserConnect:(addr,n)=>WEBLASER.connect(addr,n),laserDisconnect:()=>WEBLASER.disconnect(),laserTuya:()=>{}
+};
+/* ================= dictar medidas por voz =================
+   Se dice la medida («tres coma veinte», «2 metros 35», «320», «ochenta y cinco centímetros») y entra
+   por el mismo camino que el medidor láser: la cota seleccionada, la pared del plano o el campo con el cursor. */
+const VOZ_N={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,
+  dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiun:21,veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,
+  veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,doscientas:200,trescientos:300,
+  trescientas:300,cuatrocientos:400,cuatrocientas:400,quinientos:500,quinientas:500,seiscientos:600,seiscientas:600,setecientos:700,setecientas:700,ochocientos:800,ochocientas:800,
+  novecientos:900,novecientas:900,mil:1000};
+const VOZ_U={metro:'m',metros:'m',m:'m',centimetro:'cm',centimetros:'cm',cm:'cm',milimetro:'mm',milimetros:'mm',mm:'mm',pulgada:'in',pulgadas:'in'};
+/* texto dictado → metros (o null). Sin unidad: con decimales y menos de 30 son metros; si no, la unidad de Ajustes. */
+function vozMedida(t){
+  t=String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/(\d)\s*[.,']\s*(\d)/g,'$1,$2').replace(/(\d)([a-z])/g,'$1 $2');
+  const w=t.split(/[^a-z0-9,]+/).filter(Boolean);
+  const parts=[];let cur=null,unit=null,unit2=null,dec=false;
+  const push=()=>{if(cur!=null)parts.push({v:cur,dec});cur=null;dec=false};
+  for(const x of w){
+    if(/^\d+(,\d+)?$/.test(x)){if(cur!=null&&!dec)push();cur=parseFloat(x.replace(',','.'));if(x.includes(','))dec=true;continue}
+    if(x in VOZ_N){const n=VOZ_N[x];if(cur==null)cur=n;else if(n===1000)cur*=1000;else if((n<10&&cur%10===0&&cur>=20)||(n<100&&cur%100===0&&cur>=100)||(n<1000&&cur%1000===0&&cur>=1000))cur+=n;else if(n>=100&&cur<10)cur*=n;else{push();cur=n}continue}
+    if(x==='y')continue;
+    if(x==='coma'||x==='punto'||x==='con'){push();parts.push({sep:true});continue}
+    if(x in VOZ_U){push();if(!unit)unit=VOZ_U[x];else unit2=VOZ_U[x];parts.push({unit:VOZ_U[x]});continue}
+    if(x==='medio'&&parts.length){push();parts.push({half:true});continue}
+  }
+  push();
+  const nums=parts.filter(p=>'v'in p);if(!nums.length)return null;
+  let v,u=unit;
+  const iSep=parts.findIndex(p=>p.sep),iUnit=parts.findIndex(p=>p.unit);
+  if(iSep>0&&nums.length>=2){const a=nums[0].v,b=nums[1];const bs=String(Math.round(b.v));v=a+(+('0.'+bs))}/* «tres coma veinte» = 3,20 */
+  else if(nums.length>=2&&iUnit>0&&parts.indexOf(nums[0])<iUnit&&parts.indexOf(nums[1])>iUnit){/* «2 metros 35» = 2,35 m; «1 metro 5» = 1,05 m */
+    const a=nums[0].v,b=nums[1].v;if(unit==='m'){v=a+(b<10&&!unit2?b/100:b/(unit2==='mm'?1000:100));u='m'}else v=a+b/10}
+  else if(nums.length>=2&&iUnit<0&&nums[0].v<10&&!nums[0].dec&&nums[1].v>=10&&nums[1].v<100){v=nums[0].v+nums[1].v/100;u='m'}/* «tres veinte» = 3,20 m */
+  else v=nums[0].v;
+  if(parts.some(p=>p.half))v+=u==='m'?0.5:0.5;
+  if(!u){const hasDec=nums[0].dec||iSep>0;u=hasDec&&v<30?'m':(SET.unit||'cm')}
+  const m=v*TOMM[u]/1000;return m>0&&m<500?m:null;
+}
+function vozEscuchar(){
+  if(NATIVE&&NATIVE.voice){try{if(!NATIVE.voice())toast('Este móvil no tiene dictado por voz. Instala o activa la app de Google.')}catch(e){toast('No se pudo abrir el dictado')}return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('Este navegador no tiene dictado por voz. Usa Chrome o Edge.');return}
+  const r=new SR();r.lang='es-ES';r.maxAlternatives=5;r.interimResults=false;
+  r.onresult=e=>{const res=e.results[0];window.__medlomVoice({texts:Array.from(res,a=>a.transcript)})};
+  r.onerror=e=>toast(e.error==='not-allowed'?'Permite el micrófono para dictar medidas':e.error==='no-speech'?'No te he oído. Vuelve a tocar VOZ.':'No se pudo usar el dictado');
+  try{r.start();toast('Te escucho: di la medida')}catch(e){toast('No se pudo usar el dictado')}
+}
+window.__medlomVoice=o=>{
+  const texts=(o&&o.texts)||[];if(!texts.length){if(o&&o.error)toast('No se pudo abrir el dictado');return}
+  let m=null;for(const t of texts){m=vozMedida(t);if(m!=null)break}
+  if(m==null){toast(`No he entendido una medida en «${texts[0]}»`);return}
+  MSRC='Voz';try{window.__medlomLaser({m,name:'voz'})}finally{MSRC='Láser'}
+};
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#voiceBadge,[data-voice-btn]'))vozEscuchar()});
+const vozOk=()=>!!((NATIVE&&NATIVE.voice)||window.SpeechRecognition||window.webkitSpeechRecognition);
+function vozBadge(){document.querySelectorAll('#voiceBadge,[data-voice-btn]').forEach(b=>b.hidden=!vozOk())}
+setTimeout(vozBadge,0);
+/* ================= medir con la cámara (realidad aumentada, WebXR) =================
+   Solo en navegadores que la admiten (Chrome en Android con ARCore). Apuntas la cruz al primer punto,
+   «Marcar», luego al segundo y «Marcar»: la distancia entra como una medida del láser. Precisión orientativa (±1-3 cm). */
+const ARM={ok:false};
+(async()=>{try{ARM.ok=!!(navigator.xr&&window.isSecureContext&&await navigator.xr.isSessionSupported('immersive-ar'))}catch(e){ARM.ok=false}arBadge()})();
+function arBadge(){document.querySelectorAll('#arBadge,[data-ar-btn]').forEach(b=>b.hidden=!ARM.ok)}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#arBadge,[data-ar-btn]'))arMedir()});
+async function arMedir(){
+  if(!ARM.ok){toast('Este móvil o navegador no permite medir con la cámara');return}
+  const ov=document.createElement('div');ov.className='ar-ov';
+  ov.innerHTML=`<div class="ar-cross" aria-hidden="true"></div><div class="ar-top"><b id="arTxt">Mueve el móvil despacio hasta que la cruz se ponga verde</b><small>Medida orientativa: compruébala antes de usarla en obra.</small></div>
+    <div class="ar-bot"><button type="button" class="btn ghost" data-x>Cancelar</button><button type="button" class="btn primary" data-mk disabled>Marcar el 1.º punto</button></div>`;
+  document.body.appendChild(ov);
+  let session=null,refSpace=null,hitSrc=null,cur=null,A=null,done=false;
+  const txt=ov.querySelector('#arTxt'),mk=ov.querySelector('[data-mk]'),cross=ov.querySelector('.ar-cross');
+  const finish=m=>{if(done)return;done=true;try{session&&session.end()}catch(e){}ov.remove();if(m!=null){MSRC='Cámara';try{window.__medlomLaser({m,name:'cámara'})}finally{MSRC='Láser'}}};
+  ov.querySelector('[data-x]').onclick=()=>finish(null);
+  const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z);
+  mk.onclick=()=>{if(!cur)return;if(!A){A={...cur};mk.textContent='Marcar el 2.º punto';return}finish(dist(A,cur))};
+  try{
+    session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:ov}});
+    const cv=document.createElement('canvas'),gl=cv.getContext('webgl',{xrCompatible:true,alpha:true});
+    await gl.makeXRCompatible?.();session.updateRenderState({baseLayer:new XRWebGLLayer(session,gl)});
+    refSpace=await session.requestReferenceSpace('local');
+    hitSrc=await session.requestHitTestSource({space:await session.requestReferenceSpace('viewer')});
+    session.addEventListener('end',()=>{if(!done){done=true;ov.remove()}});
+    const frame=(t,f)=>{if(done)return;session.requestAnimationFrame(frame);
+      const lay=session.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,lay.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+      const hits=f.getHitTestResults(hitSrc),pose=hits.length&&hits[0].getPose(refSpace);
+      if(pose){const p=pose.transform.position;cur={x:p.x,y:p.y,z:p.z};cross.classList.add('on');mk.disabled=false;
+        txt.textContent=A?`${fmt(dist(A,cur),'m')} m · apunta al 2.º punto y pulsa Marcar`:'Apunta al 1.º punto y pulsa Marcar'}
+      else{cur=null;cross.classList.remove('on');mk.disabled=true}};
+    session.requestAnimationFrame(frame);
+  }catch(e){ov.remove();done=true;toast('No se pudo abrir la cámara de medición: '+(e&&e.message||e))}
+}
 /* ================= folder-based sync (Jottacloud, OneDrive) ================= */
 async function stageToNative(data){
   const blob=data instanceof Blob?data:new Blob([data],{type:'application/json'});
@@ -4764,7 +4937,7 @@ function startRoomEditor(model,projectId,options={}){
  ROOMUI.savedKey=roomKey();pushView({v:'room'});renderRoomEditor();
 }
 function renderRoomEditor(){
- roomView.innerHTML=`<header class="top band"><button class="ib" data-room-back aria-label="Volver">${IC.back}</button><button class="titlebtn" data-room-rename><span class="brand"><b id="roomTitle">${esc(ROOMUI.name)}</b><span class="sub" id="roomSaveState"></span></span></button><button type="button" class="btn ghost" data-laser-btn hidden aria-label="Medidor láser" style="padding:0 10px;min-width:0;font-size:12px;border:1.5px solid var(--accent);color:var(--accent-text)">LÁSER</button><button class="btn primary" id="roomSave" data-room-save>Guardar</button></header><div class="scroll band room-work"><div class="room-view-tabs" role="group" aria-label="Vista del plano"><button data-room-mode="plan">Planta</button><button data-room-mode="elevation">Frontal</button><button data-room-mode="elevations" aria-label="Todos los alzados">Alzados</button><button data-room-mode="three">3D</button></div><div class="room-layout"><section class="room-drawing"><div class="room-stage" id="roomStage" aria-label="Área de dibujo del plano"></div><div class="room-view-tools"><button class="btn ghost room-compact-back" data-room-back aria-label="Volver">←</button><button class="btn ghost" data-room-action="zoom-out" aria-label="Alejar">−</button><button class="btn ghost" data-room-action="fit">Ajustar</button><button class="btn ghost" data-room-action="zoom-in" aria-label="Acercar">+</button><button class="btn ghost" data-room-action="rotate-left" aria-label="Girar vista 3D a la izquierda">↶</button><button class="btn ghost" data-room-action="rotate-right" aria-label="Girar vista 3D a la derecha">↷</button><button class="btn ghost" data-room-action="fullscreen" aria-label="Pantalla completa" title="Pantalla completa">⛶</button><button class="btn ghost" data-room-action="edit-wall" hidden>Controles</button><button class="btn ghost" data-room-action="undo">Deshacer</button><button class="btn primary" data-room-action="close-contour" data-room-quick-close>Cerrar</button><button class="btn primary room-compact-save" data-room-save>Guardar</button></div><div id="roomStripMeasures" class="room-strip-measures" hidden></div><p class="note" id="roomHint" role="status"></p></section><section class="room-controls"><div id="roomSketchControls"><div class="room-input-modes" role="group" aria-label="Método de dibujo"><button class="btn ghost" data-room-input="points">Por puntos</button><button class="btn ghost" data-room-input="draw">Dibujar</button></div><label class="room-angle-toggle"><input type="checkbox" id="roomRightAngles" checked><span>Ángulos rectos</span></label><p class="txt">Dibuja el contorno con el dedo o el lápiz. Vuelve al inicio o pulsa Cerrar contorno; no necesitas contar las paredes.</p><button class="btn primary" data-room-action="close-contour">Cerrar contorno</button></div><div id="roomMeasureControls" hidden><label class="col"><span>Tramo seleccionado</span><select id="roomWall" aria-label="Tramo seleccionado"></select></label><label class="col"><span>Tipo de tramo</span><select id="roomKind"><option value="wall">Pared</option><option value="column">Cara de columna / entrante</option></select></label><button class="btn ghost" data-room-action="straighten">Enderezar paredes y columnas</button><button class="btn ghost" data-room-action="first">Esta será la primera pared</button><form id="roomLengthForm"><label class="col"><span id="roomLengthLabel">Longitud</span><div class="room-input-row"><input id="roomLength" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" aria-label="Longitud de pared"><span>${esc(roomUnit())}</span></div></label><button class="btn primary wide" type="submit">Confirmar y siguiente pared →</button><button type="button" class="btn ghost" id="roomDiff" data-room-action="diff" hidden>Calcular por diferencia</button></form><label class="col"><span>Altura de pared</span><div class="room-input-row"><input id="roomHeight" type="number" min="0" step="any" inputmode="decimal" aria-label="Altura de pared"><span>${esc(roomUnit())}</span></div></label><div class="room-opening-actions"><button class="btn ghost" data-room-action="door">+ Puerta</button><button class="btn ghost" data-room-action="window">+ Ventana</button><button class="btn ghost" data-room-action="switch">+ Interruptor</button><button class="btn ghost" data-room-action="socket">+ Enchufe</button><button class="btn ghost" data-room-action="fromphoto">+ Desde foto</button></div><div id="roomOpenings"></div><div id="roomDimensions" class="room-dimensions"></div><div class="room-export-actions"><button class="btn ghost" data-room-action="svg">Exportar vista SVG</button><button class="btn ghost" data-room-action="pdf">Planta y alzados PDF</button><button class="btn ghost" data-room-action="redraw">Redibujar contorno</button></div></div></section></div></div>`;
+ roomView.innerHTML=`<header class="top band"><button class="ib" data-room-back aria-label="Volver">${IC.back}</button><button class="titlebtn" data-room-rename><span class="brand"><b id="roomTitle">${esc(ROOMUI.name)}</b><span class="sub" id="roomSaveState"></span></span></button><button type="button" class="btn ghost" data-laser-btn hidden aria-label="Medidor láser" style="padding:0 10px;min-width:0;font-size:12px;border:1.5px solid var(--accent);color:var(--accent-text)">LÁSER</button><button type="button" class="btn ghost" data-voice-btn hidden aria-label="Dictar una medida por voz" style="padding:0 10px;min-width:0;font-size:12px;border:1.5px solid var(--accent);color:var(--accent-text)">VOZ</button><button type="button" class="btn ghost" data-ar-btn hidden aria-label="Medir con la cámara" style="padding:0 10px;min-width:0;font-size:12px;border:1.5px solid var(--accent);color:var(--accent-text)">AR</button><button class="btn primary" id="roomSave" data-room-save>Guardar</button></header><div class="scroll band room-work"><div class="room-view-tabs" role="group" aria-label="Vista del plano"><button data-room-mode="plan">Planta</button><button data-room-mode="elevation">Frontal</button><button data-room-mode="elevations" aria-label="Todos los alzados">Alzados</button><button data-room-mode="three">3D</button></div><div class="room-layout"><section class="room-drawing"><div class="room-stage" id="roomStage" aria-label="Área de dibujo del plano"></div><div class="room-view-tools"><button class="btn ghost room-compact-back" data-room-back aria-label="Volver">←</button><button class="btn ghost" data-room-action="zoom-out" aria-label="Alejar">−</button><button class="btn ghost" data-room-action="fit">Ajustar</button><button class="btn ghost" data-room-action="zoom-in" aria-label="Acercar">+</button><button class="btn ghost" data-room-action="rotate-left" aria-label="Girar vista 3D a la izquierda">↶</button><button class="btn ghost" data-room-action="rotate-right" aria-label="Girar vista 3D a la derecha">↷</button><button class="btn ghost" data-room-action="fullscreen" aria-label="Pantalla completa" title="Pantalla completa">⛶</button><button class="btn ghost" data-room-action="edit-wall" hidden>Controles</button><button class="btn ghost" data-room-action="undo">Deshacer</button><button class="btn primary" data-room-action="close-contour" data-room-quick-close>Cerrar</button><button class="btn primary room-compact-save" data-room-save>Guardar</button></div><div id="roomStripMeasures" class="room-strip-measures" hidden></div><p class="note" id="roomHint" role="status"></p></section><section class="room-controls"><div id="roomSketchControls"><div class="room-input-modes" role="group" aria-label="Método de dibujo"><button class="btn ghost" data-room-input="points">Por puntos</button><button class="btn ghost" data-room-input="draw">Dibujar</button></div><label class="room-angle-toggle"><input type="checkbox" id="roomRightAngles" checked><span>Ángulos rectos</span></label><p class="txt">Dibuja el contorno con el dedo o el lápiz. Vuelve al inicio o pulsa Cerrar contorno; no necesitas contar las paredes.</p><button class="btn primary" data-room-action="close-contour">Cerrar contorno</button></div><div id="roomMeasureControls" hidden><label class="col"><span>Tramo seleccionado</span><select id="roomWall" aria-label="Tramo seleccionado"></select></label><label class="col"><span>Tipo de tramo</span><select id="roomKind"><option value="wall">Pared</option><option value="column">Cara de columna / entrante</option></select></label><button class="btn ghost" data-room-action="straighten">Enderezar paredes y columnas</button><button class="btn ghost" data-room-action="first">Esta será la primera pared</button><form id="roomLengthForm"><label class="col"><span id="roomLengthLabel">Longitud</span><div class="room-input-row"><input id="roomLength" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" aria-label="Longitud de pared"><span>${esc(roomUnit())}</span></div></label><button class="btn primary wide" type="submit">Confirmar y siguiente pared →</button><button type="button" class="btn ghost" id="roomDiff" data-room-action="diff" hidden>Calcular por diferencia</button></form><label class="col"><span>Altura de pared</span><div class="room-input-row"><input id="roomHeight" type="number" min="0" step="any" inputmode="decimal" aria-label="Altura de pared"><span>${esc(roomUnit())}</span></div></label><div class="room-opening-actions"><button class="btn ghost" data-room-action="door">+ Puerta</button><button class="btn ghost" data-room-action="window">+ Ventana</button><button class="btn ghost" data-room-action="switch">+ Interruptor</button><button class="btn ghost" data-room-action="socket">+ Enchufe</button><button class="btn ghost" data-room-action="fromphoto">+ Desde foto</button></div><div id="roomOpenings"></div><div id="roomDimensions" class="room-dimensions"></div><div class="room-export-actions"><button class="btn ghost" data-room-action="svg">Exportar vista SVG</button><button class="btn ghost" data-room-action="dxf">Planta DXF (CAD)</button><button class="btn ghost" data-room-action="presu">Presupuesto PDF</button><button class="btn ghost" data-room-action="pdf">Planta y alzados PDF</button><button class="btn ghost" data-room-action="redraw">Redibujar contorno</button></div></div></section></div></div>`;
  $('#roomLengthForm').onsubmit=e=>{e.preventDefault();try{applyRoomLength(true);}catch(err){toast(err.message);}};
  $('#roomWall').onchange=e=>{const id=e.target.value;try{flushRoomInputs();ROOMUI.selected=id;ROOMUI.selectedOpening=null;refreshRoom();}catch(err){toast(err.message);e.target.value=ROOMUI.selected;}};
  $('#roomKind').onchange=e=>{try{flushRoomInputs();roomChange(RoomPlan.setKind(ROOMUI.model,ROOMUI.selected,e.target.value));}catch(err){toast(err.message);refreshRoom();}};
@@ -4772,7 +4945,7 @@ function renderRoomEditor(){
  for(const id of ['#roomHeight','#roomLength'])$(id).oninput=()=>{ROOMUI.pending=true;$('#roomSaveState').textContent='Cambios sin guardar';};
  $('#roomRightAngles').onchange=e=>ROOMUI.orthogonal=e.target.checked;
  wireRoomPointer();refreshRoom();
- if(typeof laserBadge==='function')laserBadge();
+ if(typeof laserBadge==='function')laserBadge();if(typeof vozBadge==='function')vozBadge();if(typeof arBadge==='function')arBadge();
 }
 function refreshRoom(){
  if(stack[stack.length-1].v!=='room')return;
@@ -4932,7 +5105,8 @@ roomView.addEventListener('click',async e=>{
   else if(action==='rotate-left'||action==='rotate-right'){ROOMUI.mode='three';ROOMUI.camera.yaw+=action==='rotate-left'?-.25:.25;refreshRoom();}
   else if(action==='fromphoto')roomFromPhoto();else if(['door','window','switch','socket'].includes(action))roomOpeningForm(action);
   else if(action==='redraw'){const yes=await dialog('¿Redibujar el contorno?','El nuevo boceto empezará sin medidas ni huecos. Puedes deshacerlo mientras editas.',[{id:'y',label:'Redibujar',kind:'primary'},{id:'n',label:'Cancelar'}]);if(yes==='y'){roomRemember();ROOMUI.model=null;ROOMUI.points=[];ROOMUI.mode='plan';refreshRoom();}}
-  else if(action==='svg'||action==='pdf')await exportRoom(action);
+  else if(action==='svg'||action==='pdf'||action==='dxf')await exportRoom(action);
+  else if(action==='presu'){flushRoomInputs();openPresupuesto();}
  }catch(err){toast(err.message||'No se pudo completar la acción');}
 });
 
@@ -4985,6 +5159,7 @@ async function exportRoom(kind){
   const svg=ROOMUI.mode==='three'?RoomViews.three(r,ROOMUI.selected,ROOMUI.camera,true):ROOMUI.mode==='elevation'?RoomViews.elevation(r,ROOMUI.selected,u,true,ROOMUI.selectedOpening):ROOMUI.mode==='elevations'?RoomViews.elevations(r,u,true):RoomViews.plan(r,ROOMUI.selected,u,{},true);
   shareSheet(new Blob([svg.replace('<g font-family=',`<title>${esc(r.name)}${draft?' · BORRADOR':''}</title><g font-family=`)],{type:'image/svg+xml'}),filePre(safe)+'.svg',[]);return;
  }
+ if(kind==='dxf'){const dxf=roomDxf(r);/* en Windows-1252, como lo esperan los programas de CAD con DXF R12 */shareSheet(new Blob([Uint8Array.from(dxf,ch=>ch.charCodeAt(0)&255)],{type:'application/dxf'}),filePre(safe+(draft?' (borrador)':''))+'.dxf',[]);return;}
  if(!window.jspdf?.jsPDF)throw Error('No está disponible el exportador PDF');
  const busy=openModal('<div class="sheet"><h2>Preparando planos…</h2><p class="note">Planta y alzados con sus cotas</p><div class="spin"></div></div>');
  try{
@@ -4997,6 +5172,36 @@ async function exportRoom(kind){
   }
   const blob=pdf.output('blob');busy.close(true);shareSheet(blob,filePre(safe+' - planta y alzados')+'.pdf',[]);
  }catch(e){busy.close(true);throw e;}
+}
+
+/* DXF (R12, en milímetros): se abre en AutoCAD, LibreCAD, DraftSight, QCAD o SketchUp.
+   Capas: MUROS (contorno), HUECOS (puertas y ventanas), ELEMENTOS (enchufes e interruptores), COTAS y TEXTOS. */
+function roomDxf(r){
+ const g=RoomPlan.geometry(r),out=[],n=v=>(Math.round(v*100)/100).toString(),Y=y=>-y;/* en el dibujo la Y va hacia abajo; en CAD hacia arriba */
+ const txt=t=>String(t).replace(/[\r\n]+/g,' ').replace(/[^\x20-\x7e\u00a0-\u00ff]/g,'?');
+ const line=(L,a,b,color)=>out.push('0','LINE','8',L,...(color?['62',String(color)]:[]),'10',n(a.x),'20',n(Y(a.y)),'30','0','11',n(b.x),'21',n(Y(b.y)),'31','0');
+ const text=(L,p,h,t,ang=0)=>out.push('0','TEXT','8',L,'10',n(p.x),'20',n(Y(p.y)),'30','0','40',n(h),'1',txt(t),'50',n(ang),'72','1','11',n(p.x),'21',n(Y(p.y)),'31','0');
+ const val=mm=>{const u=roomUnit();return(+(mm/TOMM[u]).toFixed(u==='mm'?0:u==='cm'?1:3)).toString().replace('.',',')+' '+u};
+ let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;g.points.forEach(p=>{minx=Math.min(minx,p.x);maxx=Math.max(maxx,p.x);miny=Math.min(miny,p.y);maxy=Math.max(maxy,p.y)});
+ const size=Math.max(maxx-minx,maxy-miny,1000),th=Math.max(60,size/60),cx=(minx+maxx)/2,cy=(miny+maxy)/2;
+ g.segments.forEach(s=>{
+  const w=r.walls.find(x=>x.id===s.id),dx=s.b.x-s.a.x,dy=s.b.y-s.a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
+  line('MUROS',s.a,s.b);
+  (w?.openings||[]).forEach(o=>{const p0={x:s.a.x+ux*o.offsetMm,y:s.a.y+uy*o.offsetMm},p1={x:s.a.x+ux*(o.offsetMm+o.widthMm),y:s.a.y+uy*(o.offsetMm+o.widthMm)};
+   if(o.type==='door'||o.type==='window'){line('HUECOS',p0,p1,o.type==='door'?1:5);const nx=-uy*th*0.6,ny=ux*th*0.6;line('HUECOS',{x:p0.x+nx,y:p0.y+ny},{x:p0.x-nx,y:p0.y-ny});line('HUECOS',{x:p1.x+nx,y:p1.y+ny},{x:p1.x-nx,y:p1.y-ny});}
+   else{const m={x:(p0.x+p1.x)/2,y:(p0.y+p1.y)/2},q=th*0.4;line('ELEMENTOS',{x:m.x-q,y:m.y-q},{x:m.x+q,y:m.y+q},3);line('ELEMENTOS',{x:m.x-q,y:m.y+q},{x:m.x+q,y:m.y-q},3);}});
+  /* cota: texto en el centro de la pared, separado hacia fuera y girado como la pared */
+  const mid={x:(s.a.x+s.b.x)/2,y:(s.a.y+s.b.y)/2};let nx=-uy,ny=ux;if((mid.x-cx)*nx+(mid.y-cy)*ny<0){nx=-nx;ny=-ny}
+  let ang=-Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+  text('COTAS',{x:mid.x+nx*th*1.6,y:mid.y+ny*th*1.6},th,(s.estimated?'~':'')+val(s.length),ang);
+ });
+ text('TEXTOS',{x:cx,y:cy},th*1.4,r.name);
+ if(g.areaMm2)text('TEXTOS',{x:cx,y:cy+th*2.2},th,(g.areaMm2/1e6).toFixed(2).replace('.',',')+' m2'+(r.heightMm?' - altura '+val(r.heightMm):''));
+ const layers=[['MUROS',7],['HUECOS',5],['ELEMENTOS',3],['COTAS',2],['TEXTOS',7]];
+ const head=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$DWGCODEPAGE','3','ANSI_1252','9','$INSUNITS','70','4','9','$EXTMIN','10',n(minx-size*.1),'20',n(Y(maxy)-size*.1),'9','$EXTMAX','10',n(maxx+size*.1),'20',n(Y(miny)+size*.1),'0','ENDSEC',
+  '0','SECTION','2','TABLES','0','TABLE','2','LAYER','70',String(layers.length),...layers.flatMap(([l,c])=>['0','LAYER','2',l,'70','0','62',String(c),'6','CONTINUOUS']),'0','ENDTAB','0','ENDSEC',
+  '0','SECTION','2','ENTITIES'];
+ return [...head,...out,'0','ENDSEC','0','EOF'].join('\r\n')+'\r\n';
 }
 /* Elementos de pared y referencias de acotación compartidas por planta/alzados. */
 const roomElementName=type=>({door:'Puerta',window:'Ventana',switch:'Interruptor',socket:'Enchufe'}[type]||'Elemento');
@@ -5337,6 +5542,67 @@ async function roomAfterPhoto(made){
   if(msg)toast(msg,5000);
   roomPhotoSheet(r,w,made.rec,img,list);
 }
+/* ================= presupuesto en PDF a partir del plano =================
+   Calcula suelo, paredes (sin puertas ni ventanas), techo y rodapié; tú pones precios y conceptos.
+   Los precios y tus datos se recuerdan en este dispositivo para el siguiente presupuesto. */
+function roomQuantities(r){
+  const g=RoomPlan.geometry(r),perim=g.segments.reduce((t,s)=>t+s.length,0),h=r.heightMm||0;
+  let holes=0,doors=0;r.walls.forEach(w=>w.openings.forEach(o=>{if(o.type==='door'||o.type==='window')holes+=o.widthMm*o.heightMm;if(o.type==='door')doors+=o.widthMm}));
+  return{floor:g.areaMm2/1e6,walls:Math.max(0,(perim*h-holes)/1e6),perim:perim/1000,skirting:Math.max(0,(perim-doors)/1000),h:h/1000,complete:g.complete};
+}
+const PRESU_DEF=[{k:'walls',c:'Pintura de paredes',u:'m²'},{k:'floor',c:'Techo',u:'m²'},{k:'floor',c:'Suelo',u:'m²'},{k:'skirting',c:'Rodapié',u:'m'}];
+function openPresupuesto(){
+  if(!ROOMUI.model)throw Error('Completa el contorno antes de hacer el presupuesto');
+  const r=RoomPlan.clean(ROOMUI.model),q=roomQuantities(r),mem=SET.presu||{};
+  const n2=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const lines=PRESU_DEF.map(d=>({...d,qty:+(q[d.k]||0).toFixed(2),price:(mem.prices||{})[d.c]??'',on:(mem.off||[]).indexOf(d.c)<0}));
+  (mem.extra||[]).forEach(x=>lines.push({c:x.c,u:x.u||'ud',qty:1,price:x.price??'',on:true,extra:true}));
+  const row=(l,i)=>`<div class="presu-row" data-r="${i}"><input type="checkbox" data-on ${l.on?'checked':''} aria-label="Incluir ${esc(l.c)}">
+    <input type="text" data-c value="${esc(l.c)}" aria-label="Concepto"><input type="text" inputmode="decimal" data-q value="${l.qty?String(l.qty).replace('.',','):''}" aria-label="Cantidad"><span class="sub">${esc(l.u)}</span>
+    <input type="text" inputmode="decimal" data-p value="${l.price===''?'':String(l.price).replace('.',',')}" placeholder="€/${esc(l.u)}" aria-label="Precio por ${esc(l.u)}"></div>`;
+  const m=openModal(`<form class="sheet presu" autocomplete="off"><h2>Presupuesto · ${esc(r.name)}</h2>
+    <p class="note">Medidas del plano: suelo ${n2(q.floor)} m² · paredes ${n2(q.walls)} m² (sin puertas ni ventanas) · perímetro ${n2(q.perim)} m${q.h?'':' · <b>falta la altura</b> para calcular las paredes'}${q.complete?'':' · <b>el plano no está completo</b>: revisa las cantidades'}.</p>
+    <div class="presu-head sub"><span></span><span>Concepto</span><span>Cantidad</span><span></span><span>Precio</span></div>
+    <div id="presuRows">${lines.map(row).join('')}</div>
+    <button type="button" class="btn ghost" data-add>+ Añadir concepto</button>
+    <div class="field"><label class="col"><span>Cliente</span><input type="text" id="presuCli" value="${esc(mem.cli||'')}" placeholder="Nombre del cliente"></label></div>
+    <div class="field"><label class="col"><span>Tus datos (empresa, teléfono, NIF)</span><textarea id="presuYo" rows="2">${esc(mem.yo||SET.pdfAuthor||'')}</textarea></label></div>
+    <div class="field"><label class="col"><span>IVA %</span><input type="text" inputmode="decimal" id="presuIva" value="${mem.iva??21}"></label><label class="col"><span>Válido (días)</span><input type="text" inputmode="numeric" id="presuDias" value="${mem.dias??30}"></label></div>
+    <div class="field"><label class="col"><span>Notas</span><textarea id="presuNotas" rows="2" placeholder="Forma de pago, plazos, lo que no incluye…">${esc(mem.notas||'')}</textarea></label></div>
+    <p class="txt" id="presuTot" style="font-weight:700"></p>
+    <div class="row"><button type="button" class="btn ghost" data-c>Cancelar</button><button class="btn primary" type="submit">Crear PDF</button></div></form>`);
+  const f=m.wrap.querySelector('form'),num=v=>{const x=parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isFinite(x)?x:0};
+  const read=()=>[...f.querySelectorAll('.presu-row')].map(el=>{const l=lines[+el.dataset.r];return{...l,on:el.querySelector('[data-on]').checked,c:el.querySelector('[data-c]').value.trim(),qty:num(el.querySelector('[data-q]').value),price:num(el.querySelector('[data-p]').value),priceTxt:el.querySelector('[data-p]').value.trim()}});
+  const total=()=>{const ls=read().filter(l=>l.on&&l.c),base=ls.reduce((t,l)=>t+l.qty*l.price,0),iva=num(f.querySelector('#presuIva').value);return{ls,base,iva,ivaV:base*iva/100,tot:base*(1+iva/100)}};
+  const upd=()=>{const t=total();f.querySelector('#presuTot').textContent=`Base ${n2(t.base)} € · IVA ${n2(t.ivaV)} € · Total ${n2(t.tot)} €`};
+  f.addEventListener('input',upd);f.addEventListener('change',upd);upd();
+  f.querySelector('[data-c]').onclick=()=>m.close();
+  f.querySelector('[data-add]').onclick=()=>{lines.push({c:'',u:'ud',qty:1,price:'',on:true,extra:true});const box=f.querySelector('#presuRows');box.insertAdjacentHTML('beforeend',row(lines[lines.length-1],lines.length-1));box.lastElementChild.querySelector('[data-c]').focus()};
+  f.onsubmit=async e=>{e.preventDefault();const t=total();if(!t.ls.length){toast('Marca al menos un concepto');return}
+    const cli=f.querySelector('#presuCli').value.trim(),yo=f.querySelector('#presuYo').value.trim(),notas=f.querySelector('#presuNotas').value.trim(),dias=Math.max(0,Math.round(num(f.querySelector('#presuDias').value)));
+    /* recordar precios y datos para la próxima vez */
+    const all=read(),prices={};all.forEach(l=>{if(l.c&&l.priceTxt!=='')prices[l.c]=l.price});
+    SET.presu={prices,off:all.filter(l=>!l.extra&&!l.on).map(l=>l.c),extra:all.filter(l=>l.extra&&l.c).map(l=>({c:l.c,u:l.u,price:l.priceTxt===''?'':l.price})),cli,yo,iva:t.iva,dias,notas};saveSettings();
+    if(!window.jspdf?.jsPDF){toast('No está disponible el exportador PDF');return}
+    const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,L=16,R=W-16;let y=20;
+    const hoy=new Date(),fecha=hoy.toLocaleDateString('es-ES'),numero='P-'+hoy.getFullYear()+String(hoy.getMonth()+1).padStart(2,'0')+String(hoy.getDate()).padStart(2,'0')+'-'+String(hoy.getHours()).padStart(2,'0')+String(hoy.getMinutes()).padStart(2,'0');
+    pdf.setFont('helvetica','bold');pdf.setFontSize(20);pdf.text('PRESUPUESTO',L,y);pdf.setFontSize(10);pdf.setFont('helvetica','normal');pdf.text(`Nº ${numero}`,R,y-6,{align:'right'});pdf.text(`Fecha: ${fecha}`,R,y,{align:'right'});
+    if(dias){const v=new Date(hoy.getTime()+dias*864e5);pdf.text(`Válido hasta: ${v.toLocaleDateString('es-ES')}`,R,y+5,{align:'right'})}
+    y+=12;if(yo){pdf.setFontSize(9);pdf.splitTextToSize(yo,90).forEach(s=>{pdf.text(s,L,y);y+=4.5})}
+    y+=3;pdf.setFontSize(10);if(cli){pdf.setFont('helvetica','bold');pdf.text('Cliente: ',L,y);pdf.setFont('helvetica','normal');pdf.text(cli,L+16,y);y+=6}
+    pdf.text(`Obra: ${r.name} · suelo ${n2(q.floor)} m² · paredes ${n2(q.walls)} m²${q.h?` · altura ${n2(q.h)} m`:''}`,L,y);y+=9;
+    const cols=[L,118,140,165,R];pdf.setFillColor(235,235,235);pdf.rect(L,y-5,R-L,7.5,'F');pdf.setFont('helvetica','bold');
+    pdf.text('Concepto',cols[0]+2,y);pdf.text('Cantidad',cols[1]+12,y,{align:'right'});pdf.text('Precio',cols[3]-2,y,{align:'right'});pdf.text('Importe',cols[4]-2,y,{align:'right'});pdf.setFont('helvetica','normal');y+=8;
+    for(const l of t.ls){const txt=pdf.splitTextToSize(l.c,cols[1]-cols[0]-6);if(y+txt.length*5>270){pdf.addPage();y=20}
+      pdf.text(txt,cols[0]+2,y);pdf.text(`${n2(l.qty)} ${l.u}`,cols[1]+12,y,{align:'right'});pdf.text(`${n2(l.price)} €`,cols[3]-2,y,{align:'right'});pdf.text(`${n2(l.qty*l.price)} €`,cols[4]-2,y,{align:'right'});
+      y+=txt.length*5+2;pdf.setDrawColor(220);pdf.line(L,y-4,R,y-4)}
+    y+=4;const tot=(k,v,b)=>{pdf.setFont('helvetica',b?'bold':'normal');pdf.setFontSize(b?12:10);pdf.text(k,150,y,{align:'right'});pdf.text(`${n2(v)} €`,R-2,y,{align:'right'});y+=b?8:6};
+    tot('Base imponible',t.base);tot(`IVA ${String(t.iva).replace('.',',')} %`,t.ivaV);tot('TOTAL',t.tot,true);
+    if(notas){y+=4;pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.text('Notas',L,y);y+=5;pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.splitTextToSize(notas,R-L).forEach(s=>{if(y>285){pdf.addPage();y=20}pdf.text(s,L,y);y+=4.5})}
+    pdf.setFontSize(8);pdf.setTextColor(140);pdf.text('Cantidades calculadas con MedLoM a partir del plano medido.',L,290);
+    m.close(true);const safe=(r.name||'Plano').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,60);
+    shareSheet(pdf.output('blob'),filePre('Presupuesto '+safe)+'.pdf',[])};
+}
 /* ================= start ================= */
 (async()=>{
   await idbOpen();
@@ -5350,7 +5616,7 @@ async function roomAfterPhoto(made){
   show();
   if(!DB.ok)toast("Almacenamiento local no disponible. Vuelve a abrir MedLoM antes de editar.");
   if(cloudsOn().length)scheduleSync(1500);
-  try{if(NATIVE&&hasLaser()&&SET.laser&&SET.laser.addr&&SET.laserAuto!==false){LASER.auto=true;laserConnectNow(SET.laser.addr,SET.laser.name)}}catch(e){}
+  try{if(hasLaser()&&SET.laser&&SET.laser.addr&&SET.laserAuto!==false){LASER.auto=true;laserConnectNow(SET.laser.addr,SET.laser.name)}}catch(e){}
   let firstRun=false;try{const g=await getOne('meta','guide');if(!g){firstRun=true;await put('meta',{id:'guide',at:Date.now()});showGuide()}}catch(e){}
   if(!firstRun)try{await checkDraft()}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudsOn().length)scheduleSync(1000)});
