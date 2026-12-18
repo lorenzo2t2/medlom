@@ -1,10 +1,10 @@
 {
- "versionCode": 142,
- "versionName": "0.59.0",
+ "versionCode": 143,
+ "versionName": "0.59.1",
  "apk": "MedLoM.apk",
- "size": 39789361,
- "sha256": "c9b1c059091afe630ac4143db0c94cda509fb278b7a3db17c189701b30296788",
+ "size": 39795602,
+ "sha256": "3f7872b9634bb9b5ef335789c0faa4d53286cd8533e071e83a9c9a6f31d8d026",
  "notes": [
-  "Nuevo: Foto → Leer números escritos a mano. Lee los números que apuntaste sobre la foto (lápiz de la galería, bolígrafo en papel), los pone como textos editables para revisar y puede borrar la tinta de la foto. Funciona sin internet."
+  "Seguridad: el motor de reconocimiento de furgonetas solo se usa si su huella coincide. Leer números: tinta más precisa, aprende tu letra de tus correcciones y zoom solo dentro de la foto. El script de Google solo se carga al conectar Drive. Se pueden compartir fotos con '..' en el nombre."
  ]
 }

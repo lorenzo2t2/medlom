@@ -6,8 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.59.0";</script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.59.1";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -884,6 +883,13 @@ button.rot-job-card{padding:0;text-align:left;font:inherit;color:var(--fg);backg
 
 /* Prisma: la furgoneta no se come la pantalla en ventanas grandes o casi cuadradas */
 .pr-van{max-height:42dvh;object-fit:contain}
+
+/* leer números escritos a mano: la foto se amplía dentro de su marco, no la página */
+.ap-zoom{position:relative;overflow:hidden;border-radius:10px;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+.ap-zoom canvas{display:block;width:100%;max-height:34vh;object-fit:contain;transform-origin:0 0;cursor:crosshair}
+.ap-zoom-btns{position:absolute;right:6px;bottom:6px;display:flex;gap:6px}
+.ap-zoom-btns button{width:40px;height:40px;border-radius:50%;border:1px solid #fff6;background:#000b;color:#fff;font:700 22px/1 system-ui,sans-serif;cursor:pointer}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:auto}
 </style>
 
 <div class="app">
@@ -3158,8 +3164,24 @@ const Apuntes=(()=>{
     const h=Float32Array.from(n.g1);for(let i=0;i<256;i++){const v=f[i];if(!v)continue;const o=i*64;for(let j=0;j<64;j++)h[j]+=v*n.f1[o+j]}
     const z=Float32Array.from(n.g2);for(let j=0;j<64;j++){const v=h[j];if(v<=0)continue;const o=j*10;for(let k=0;k<10;k++)z[k]+=v*n.f2[o+k]}
     let mx=-1e9;z.forEach(v=>mx=Math.max(mx,v));let s=0;const p=Array.from(z,v=>{const e=Math.exp(v-mx);s+=e;return e}).map(e=>e/s);
-    const ord=[...p.keys()].sort((a,b)=>p[b]-p[a]);return{d:ord[0],p:p[ord[0]],alt:ord[1]};
+    const ord=[...p.keys()].sort((a,b)=>p[b]-p[a]);return{d:ord[0],p:p[ord[0]],alt:ord[1],f,h};
   }
+  /* tu letra: las cifras que has confirmado o corregido se guardan en el móvil y se comparan con las nuevas */
+  let LETRA=[];
+  const unit=v=>{let t=0;for(let i=0;i<v.length;i++)t+=v[i]*v[i];t=Math.sqrt(t)||1;return Float32Array.from(v,x=>x/t)};
+  const dot=(a,b)=>{let t=0;for(let i=0;i<a.length;i++)t+=a[i]*b[i];return t};
+  /* huella de una cifra: el dibujo y lo que «ve» la red, para comparar parecidos */
+  const sign=(v,c)=>{c=c||classify(v);return{P:unit(v),F:unit(c.f),H:unit(Array.from(c.h,x=>Math.max(0,x)))}};
+  const like=(a,b)=>(dot(a.P,b.P)+dot(a.F,b.F)+dot(a.H,b.H))/3;
+  function setLetra(items){LETRA=(Array.isArray(items)?items:[]).filter(it=>it&&typeof it.v==='string'&&it.d>=0&&it.d<=9).slice(-400).map(it=>{const b=atob(it.v),v=new Float32Array(784);for(let i=0;i<784&&i<b.length;i++)v[i]=b.charCodeAt(i)/255;return{d:+it.d,v,s:sign(v)}})}
+  function packLetra(){return LETRA.map(s=>({d:s.d,v:btoa(String.fromCharCode(...Array.from(s.v,x=>Math.round(Math.min(1,Math.max(0,x))*255))))}))}
+  function learn(v,d){LETRA.push({d,v,s:sign(v)});const per=LETRA.filter(s=>s.d===d);if(per.length>40)LETRA.splice(LETRA.indexOf(per[0]),1)}
+  /* se fía de tu letra si una cifra tuya se parece mucho y claramente más que las de otro número */
+  function read(v){const c=classify(v);if(!LETRA.length)return c;const q=sign(v,c),by={};
+    LETRA.forEach(s=>{const t=like(q,s.s);if(!(s.d in by)||t>by[s.d])by[s.d]=t});
+    const ks=Object.keys(by).sort((a,b)=>by[b]-by[a]),best=by[ks[0]],next=ks.length>1?by[ks[1]]:0;
+    if(best>=0.85&&best-next>=0.02)return{d:+ks[0],p:Math.max(Math.min(0.99,best),+ks[0]===c.d?c.p:0),alt:c.d};
+    return c}
   function hsv(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let hh=0;if(d){if(mx===r)hh=((g-b)/d+6)%6;else if(mx===g)hh=(b-r)/d+2;else hh=(r-g)/d+4}return[hh*60,mx?d/mx:0,mx/255]}
   /* distancia de cada píxel marcado al fondo más cercano (chaflán 1 / 1,41) */
   function dist(M,w,h){
@@ -3177,13 +3199,16 @@ const Apuntes=(()=>{
     for(let i=0;i<N;i++){if(!C[i]||D2[i]<=r+1.5)continue;const R=px[i*4],G=px[i*4+1],B=px[i*4+2],b=Math.floor(hsv(R,G,B)[0]/10)%36;bins[b]++;const a=acc[b];a[0]+=R;a[1]+=G;a[2]+=B;a[3]++}
     let best=-1,bv=0;for(let b=0;b<36;b++){const v=bins[b]+bins[(b+1)%36]+bins[(b+35)%36];if(v>bv){bv=v;best=b}}
     if(best<0||bv<Math.max(120,N*0.00012))return null;
-    const s=[0,0,0,0];[best,(best+1)%36,(best+35)%36].forEach(b=>acc[b].forEach((v,j)=>s[j]+=v));
-    return[s[0]/s[3],s[1]/s[3],s[2]/s[3]].map(Math.round);
+    /* color de referencia: la mitad más viva de esos trazos (los bordes del trazo se mezclan con el fondo y lo oscurecen) */
+    const bs=new Set([best,(best+1)%36,(best+35)%36]),pick=[];
+    for(let i=0;i<N;i++){if(!C[i]||D2[i]<=r+1.5)continue;const R=px[i*4],G=px[i*4+1],B=px[i*4+2],q=hsv(R,G,B);if(bs.has(Math.floor(q[0]/10)%36))pick.push([q[1]*q[2],R,G,B])}
+    pick.sort((a,b)=>b[0]-a[0]);const top=pick.slice(0,Math.max(1,pick.length>>1)),m=top[top.length>>1];
+    return[m[1],m[2],m[3]];
   }
   function inkMask(px,w,h,ref){
     const[hr,sr,vr]=hsv(...ref),col=sr>0.28&&vr>0.25,M=new Uint8Array(w*h);
     for(let i=0;i<w*h;i++){const R=px[i*4],G=px[i*4+1],B=px[i*4+2];
-      if(col){const[hh,s,v]=hsv(R,G,B);let dh=Math.abs(hh-hr);if(dh>180)dh=360-dh;M[i]=dh<22&&s>Math.max(0.2,sr*0.45)&&v>vr*0.45?1:0}
+      if(col){const[hh,s,v]=hsv(R,G,B);let dh=Math.abs(hh-hr);if(dh>180)dh=360-dh;M[i]=dh<16&&s>Math.max(0.2,sr*0.6)&&v>vr*0.68?1:0}
       else{const d=(R-ref[0])**2+(G-ref[1])**2+(B-ref[2])**2;M[i]=d<55*55?1:0}}
     return M;
   }
@@ -3239,7 +3264,8 @@ const Apuntes=(()=>{
     /* cifras seguidas en la misma línea = un número */
     const groups=[];
     digits.forEach(d=>{let best=null,bg=1e9;groups.forEach(n=>{const L=n.items[n.items.length-1],hh=n.hAvg,gap=d.x0-L.x1,ov=Math.min(d.y1,L.y1)-Math.max(d.y0,L.y0);
-      if(ov>=0.4*Math.min(d.h,L.h)&&gap<0.55*hh&&gap>-0.4*hh&&gap<bg){bg=gap;best=n}});
+      const bridge=punct.some(p=>p.x0>=L.x1-0.3*hh&&p.x1<=d.x0+0.3*hh&&p.y1>L.y0-0.3*hh&&p.y0<L.y1);/* una comilla en medio: el decimal puede ir más separado */
+      if(ov>=0.4*Math.min(d.h,L.h)&&gap<(bridge?1.4:0.55)*hh&&gap>-0.4*hh&&gap<bg){bg=gap;best=n}});
       if(best){best.items.push(d);best.hAvg=best.items.reduce((s,o)=>s+o.h,0)/best.items.length}else groups.push({items:[d],hAvg:d.h})});
     const box=n=>{const it=n.items.filter(o=>!o.sep);return{x0:Math.min(...it.map(o=>o.x0)),y0:Math.min(...it.map(o=>o.y0)),x1:Math.max(...it.map(o=>o.x1)),y1:Math.max(...it.map(o=>o.y1))}};
     punct.forEach(p=>{const cx=(p.x0+p.x1)/2,cy=(p.y0+p.y1)/2;let best=null,bd=1e9;
@@ -3250,26 +3276,26 @@ const Apuntes=(()=>{
     groups.forEach(n=>{const it=n.items.sort((a,b)=>(a.x0+a.x1)-(b.x0+b.x1)),hh=n.hAvg;let cur=[],afterSep=-1,lastD=null;
       const flush=()=>{if(cur.some(o=>!o.sep))nums.push(cur);cur=[];afterSep=-1;lastD=null};
       it.forEach(o=>{if(o.sep){if(lastD&&afterSep<0){o.dec=true;cur.push(o);afterSep=0}else if(lastD)cur.push(o);/* trocitos sueltos: no cuentan, pero se borran */return}
-        if(lastD){const gap=o.x0-lastD.x1;if(gap>0.45*hh||(afterSep>=1&&gap>0.22*hh))flush()}
+        if(lastD){const gap=o.x0-lastD.x1;if(gap>(afterSep===0?1.4:0.45)*hh||(afterSep>=1&&gap>0.22*hh))flush()}
         cur.push(o);lastD=o;if(afterSep>=0)afterSep++});
       flush()});
     /* leer una cifra; si es demasiado ancha, quizá son dos cifras que se tocan: probar a partirla */
-    const read1=o=>{const v=glyph28(o,w);return v?classify(v):{d:'?',p:0}};
+    const read1=o=>{const v=glyph28(o,w);return v?{...read(v),v}:{d:'?',p:0,v:null}};
     const sub=(o,pix)=>{let x0=1e9,y0=1e9,x1=-1,y1=-1;pix.forEach(i=>{const x=i%w,y=(i-x)/w;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y});return{pix,x0,y0,x1:x1+1,y1:y1+1,w:x1-x0+1,h:y1-y0+1,area:pix.length,sw:o.sw}};
-    const readGlyph=o=>{const one=read1(o),keep={t:String(one.d),p:one.p};if(o.w<0.7*o.h)return keep;
+    const readGlyph=o=>{const one=read1(o),keep={t:String(one.d),p:one.p,vs:[one.v]};if(o.w<0.7*o.h)return keep;
       /* probar cortes rectos e inclinados (la letra suele ir inclinada) y quedarse con el que mejor se lee */
       let bestS=null;const cy=(o.y0+o.y1)/2,step=Math.max(2,Math.round(o.w/16));
       for(const sl of [0,0.2,-0.2])for(let cx=Math.round(o.w*0.18);cx<=o.w*0.82;cx+=step){
         const Lp=[],Rp=[];o.pix.forEach(i=>{const x=i%w,y=(i-x)/w;(x-o.x0+sl*(y-cy)<cx?Lp:Rp).push(i)});
         if(Lp.length<o.area*0.15||Rp.length<o.area*0.15)continue;const a=sub(o,Lp),b=sub(o,Rp);if(a.h<0.5*o.h||b.h<0.5*o.h)continue;
-        const ra=read1(a),rb=read1(b),p2=Math.min(ra.p,rb.p);if(!bestS||p2>bestS.p)bestS={t:''+ra.d+rb.d,p:p2}}
+        const ra=read1(a),rb=read1(b),p2=Math.min(ra.p,rb.p);if(!bestS||p2>bestS.p)bestS={t:''+ra.d+rb.d,p:p2,vs:[ra.v,rb.v]}}
       if(!bestS)return keep;
       return bestS.p>one.p+0.05||(o.w>1.05*o.h&&bestS.p>0.5)?bestS:keep};
-    res.nums=nums.map(items=>{let text='',conf=1;const pix=[];let sepDone=false;
+    res.nums=nums.map(items=>{let text='',conf=1;const pix=[],glyphs=[];let sepDone=false;
       items.forEach((o,i)=>{pix.push(...o.pix);if(o.sep){if(o.dec&&!sepDone&&i<items.length-1&&items.slice(i+1).some(q=>!q.sep)){text+=',';sepDone=true}return}
-        const c=readGlyph(o);text+=c.t;conf=Math.min(conf,c.p)});
+        const c=readGlyph(o);text+=c.t;conf=Math.min(conf,c.p);glyphs.push(...c.vs)});
       const x0=Math.min(...items.map(o=>o.x0)),y0=Math.min(...items.filter(o=>!o.sep).map(o=>o.y0)),x1=Math.max(...items.map(o=>o.x1)),y1=Math.max(...items.filter(o=>!o.sep).map(o=>o.y1));
-      return{text,conf,pix,box:{x:x0/k,y:y0/k,w:(x1-x0)/k,h:(y1-y0)/k}}}).sort((a,b)=>{const ca=a.box.y+a.box.h/2,cb=b.box.y+b.box.h/2;return Math.abs(ca-cb)<0.5*Math.min(a.box.h,b.box.h)?a.box.x-b.box.x:ca-cb});
+      return{text,conf,pix,glyphs,box:{x:x0/k,y:y0/k,w:(x1-x0)/k,h:(y1-y0)/k}}}).sort((a,b)=>{const ca=a.box.y+a.box.h/2,cb=b.box.y+b.box.h/2;return Math.abs(ca-cb)<0.5*Math.min(a.box.h,b.box.h)?a.box.x-b.box.x:ca-cb});
     return res;
   }
   /* borrar la tinta: rellena desde el borde hacia dentro con los colores de alrededor */
@@ -3294,12 +3320,13 @@ const Apuntes=(()=>{
       g.putImageData(id,rx,ry)});
     return c;
   }
-  return{analyze,erase,classify,glyph28};
+  return{analyze,erase,classify,glyph28,setLetra,packLetra,learn,count:()=>LETRA.length,forget:()=>{LETRA=[]}};
 })();
 
-function openApuntes(ref){
+async function openApuntes(ref){
   if(!src)return;
   const busy=openModal('<div class="sheet"><h2>Buscando números escritos a mano…</h2><div class="spin"></div></div>');
+  try{const r=await getOne('meta','apuntes:letra');Apuntes.setLetra(r&&r.items)}catch(e){}
   setTimeout(()=>{
     let res=null;try{res=Apuntes.analyze(src,W,H,ref||null)}catch(err){console.error(err)}
     busy.close(true);
@@ -3312,8 +3339,10 @@ function showApuntes(res){
   const rows=nums.map((n,i)=>`<div class="det-row"><input type="checkbox" data-i="${i}" checked aria-label="Añadir el número ${i+1}"><b style="color:${hex}">${i+1}</b>
     <input type="text" inputmode="decimal" class="ap-val" data-v="${i}" value="${esc(n.text)}" aria-label="Número ${i+1} leído">${n.conf<0.75?'<span class="sub ap-dudo">revisa</span>':''}</div>`).join('');
   const m=openModal(`<form class="sheet" autocomplete="off"><h2>Números escritos a mano</h2>
-    <canvas id="apCv" style="display:block;width:100%;max-height:34vh;object-fit:contain;border-radius:10px;background:#000;touch-action:manipulation" aria-label="Foto con los números encontrados"></canvas>
-    <p class="note">${nums.length?'Corrige los que estén mal leídos y desmarca los que no quieras.':'No he encontrado números escritos.'} Si no ha cogido bien la tinta, <b>toca un trazo de los números en la foto</b> para indicar su color.</p>
+    <div class="ap-zoom"><canvas id="apCv" aria-label="Foto con los números encontrados. Pellizca o usa los botones para ampliar"></canvas>
+      <div class="ap-zoom-btns"><button type="button" data-z="1" aria-label="Ampliar la foto">+</button><button type="button" data-z="-1" aria-label="Reducir la foto">−</button></div></div>
+    <p class="note">${nums.length?'Corrige los que estén mal leídos y desmarca los que no quieras.':'No he encontrado números escritos.'} Si no ha cogido bien la tinta, <b>toca un trazo de los números en la foto</b> para indicar su color. Pellizca la foto para ampliarla.</p>
+    <p class="note">${Apuntes.count()?`Uso tu letra: ${Apuntes.count()} cifras aprendidas de tus correcciones. <button type="button" class="linkbtn" data-forget>Olvidar</button>`:'Cuando corrijas un número, MedLoM aprende cómo escribes cada cifra para acertar la próxima vez.'}</p>
     ${nums.length?`<div class="det-list">${rows}</div>
     <label class="check"><input type="checkbox" id="apErase" checked><span>Borrar lo escrito de la foto<small>Quedan solo los textos editables. Puedes recuperarlo con Foto → Restaurar foto original.</small></span></label>`:''}
     <div class="row"><button type="button" class="btn ghost" data-c>Cancelar</button>${nums.length?'<button class="btn primary" type="submit">Añadir números</button>':''}</div></form>`);
@@ -3323,17 +3352,35 @@ function showApuntes(res){
       g.strokeRect(b.x*kk-p,b.y*kk-p,b.w*kk+2*p,b.h*kk+2*p);const fs=Math.max(12,cv.width/38);g.fillStyle=g.strokeStyle;g.fillRect(b.x*kk-p,b.y*kk-p-fs*1.2,fs*1.2,fs*1.2);
       g.fillStyle='#000';g.font='bold '+fs+'px sans-serif';g.fillText(String(i+1),b.x*kk-p+fs*.28,b.y*kk-p-fs*.25);g.globalAlpha=1})};
   paint();f.addEventListener('change',paint);f.querySelector('[data-c]').onclick=()=>m.close();
-  cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),q=Math.min(r.width/cv.width,r.height/cv.height),ox=(r.width-cv.width*q)/2,oy=(r.height-cv.height*q)/2;
+  /* zoom solo dentro de la foto: pellizcar, rueda del ratón o botones; un toque sin mover elige el color de la tinta */
+  const wrap=f.querySelector('.ap-zoom');let zs=1,tx=0,ty=0;const pts=new Map();let moved=false,start=null,pinch=null;
+  const apply=()=>{const r=wrap.getBoundingClientRect();tx=Math.min(0,Math.max(r.width-r.width*zs,tx));ty=Math.min(0,Math.max(r.height-r.height*zs,ty));cv.style.transform=`translate(${tx}px,${ty}px) scale(${zs})`};
+  const zoomAt=(cx,cy,nz)=>{const r=wrap.getBoundingClientRect(),px=(cx-r.left-tx)/zs,py=(cy-r.top-ty)/zs;zs=Math.max(1,Math.min(6,nz));tx=cx-r.left-px*zs;ty=cy-r.top-py*zs;apply()};
+  wrap.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const r=wrap.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,zs*(b.dataset.z==='1'?1.6:1/1.6))});
+  wrap.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,zs*(e.deltaY<0?1.25:0.8))},{passive:false});
+  wrap.addEventListener('pointerdown',e=>{if(e.target.closest('[data-z]'))return;try{wrap.setPointerCapture(e.pointerId)}catch(x){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===1){moved=false;start={x:e.clientX,y:e.clientY,tx,ty}}
+    if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,zs};moved=true}});
+  wrap.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pts.size===2){const[a,b]=[...pts.values()];zoomAt((a.x+b.x)/2,(a.y+b.y)/2,pinch.zs*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d);return}
+    if(start&&pts.size===1){const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)>8)moved=true;if(moved&&zs>1){tx=start.tx+dx;ty=start.ty+dy;apply()}}});
+  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size){if(!moved&&e.type==='pointerup')pickAt(e.clientX,e.clientY);start=null}};
+  wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);
+  f.querySelector('[data-forget]')?.addEventListener('click',async()=>{Apuntes.forget();try{await del('meta','apuntes:letra')}catch(e){}m.close(true);toast('He olvidado tu letra');openApuntes(res.auto?null:res.ref)});
+  const pickAt=(cx,cy)=>{const e={clientX:cx,clientY:cy},r=cv.getBoundingClientRect(),q=Math.min(r.width/cv.width,r.height/cv.height),ox=(r.width-cv.width*q)/2,oy=(r.height-cv.height*q)/2;
     const x=Math.floor((e.clientX-r.left-ox)/(cv.width*q)*res.w),y=Math.floor((e.clientY-r.top-oy)/(cv.height*q)*res.h);
     /* el color más vivo y claro alrededor del toque, por si el dedo cae al lado del trazo */
     const rr=Math.max(4,Math.round(res.w/120));let best=null,bs=-1;for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=res.w||Y>=res.h)continue;const i=(Y*res.w+X)*4,R=res.px[i],G=res.px[i+1],B=res.px[i+2],mx=Math.max(R,G,B),s=mx?(mx-Math.min(R,G,B))/mx*mx/255:0;if(s>bs){bs=s;best=[R,G,B]}}
     /* sin color vivo cerca (bolígrafo negro o azul oscuro sobre papel): el píxel más oscuro */
     if(bs<0.15){let dk=1e9;for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=res.w||Y>=res.h)continue;const i=(Y*res.w+X)*4,l=res.px[i]+res.px[i+1]+res.px[i+2];if(l<dk){dk=l;best=[res.px[i],res.px[i+1],res.px[i+2]]}}}
-    if(!best)return;m.close(true);openApuntes(best)});
+    if(!best)return;m.close(true);openApuntes(best)};
   f.onsubmit=async e=>{e.preventDefault();
     const pick=nums.map((n,i)=>({n,on:f.querySelector(`[data-i="${i}"]`).checked,v:f.querySelector(`[data-v="${i}"]`).value.trim()})).filter(o=>o.on&&o.v);
     if(!pick.length){toast('No has marcado ningún número');return}
     const doErase=f.querySelector('#apErase').checked;m.close(true);
+    /* aprender tu letra: cada cifra que dejas o corriges, si el número tiene tantas cifras como trazos leídos */
+    let learned=0;pick.forEach(({n,v})=>{const ds=v.replace(/\D/g,'');if(n.glyphs&&ds.length===n.glyphs.length)n.glyphs.forEach((g,j)=>{if(g){Apuntes.learn(g,+ds[j]);learned++}})});
+    if(learned)put('meta',{id:'apuntes:letra',items:Apuntes.packLetra(),at:Date.now()}).catch(()=>{});
     if(doErase)await keepOriginal();/* la foto original se guarda sin los textos nuevos */
     pick.forEach(({n,v})=>{const fs=Math.max(TS[0]*U,n.box.h*0.95);objs.push({type:'text',x:n.box.x,y:n.box.y+(n.box.h-fs*0.78)/2-fs*0.1,text:v.replace(/'/g,','),color:hex,...SHD(),fs,w:LW[style.lw]*U})});
     sel=-1;toHand();
@@ -3626,7 +3673,8 @@ function tombsDone(pv,list){list.forEach(t=>{t.done={...(t.done||{}),[pv]:1}});c
 function driveOn(){if(WEBAPP)return !!(SET.gweb&&SET.gweb.on&&SET.gWebClient);try{return !!(NATIVE&&NATIVE.driveConnected&&NATIVE.driveConnected())}catch(e){return false}}
 /* Google sign-in for the web app (Google Identity Services, token in memory, 1 hour) */
 const GW={token:null,exp:0,client:null};
-function gisReady(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const t=Date.now(),iv=setInterval(()=>{if(window.google&&google.accounts&&google.accounts.oauth2){clearInterval(iv);res()}else if(Date.now()-t>8000){clearInterval(iv);rej(new Error('sin conexión con Google'))}},100)})}
+/* el script de Google solo se carga cuando hace falta Drive: sin Drive, Google no sabe cuándo abres la app */
+function gisReady(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();if(!document.getElementById('gisScript')){const sc=document.createElement('script');sc.id='gisScript';sc.src='https://accounts.google.com/gsi/client';sc.async=true;document.head.appendChild(sc)}const t=Date.now(),iv=setInterval(()=>{if(window.google&&google.accounts&&google.accounts.oauth2){clearInterval(iv);res()}else if(Date.now()-t>8000){clearInterval(iv);rej(new Error('sin conexión con Google'))}},100)})}
 function gwRequest(prompt){return new Promise(async(res,rej)=>{try{await gisReady()}catch(e){return rej(e)}
   GW.client=google.accounts.oauth2.initTokenClient({client_id:SET.gWebClient,scope:'https://www.googleapis.com/auth/drive.file',callback:r=>{if(r&&r.access_token){GW.token=r.access_token;GW.exp=Date.now()+(Number(r.expires_in||3600)-120)*1000;res(GW.token)}else rej(Object.assign(new Error(r&&r.error||'acceso denegado'),{auth:true}))},error_callback:e=>rej(Object.assign(new Error(e&&e.type==='popup_closed'?'ventana cerrada':'no se pudo abrir la ventana de Google'),{auth:true}))});
   GW.client.requestAccessToken({prompt})})}
