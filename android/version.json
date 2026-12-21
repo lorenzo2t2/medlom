@@ -1,14 +1,10 @@
 {
- "versionCode": 146,
- "versionName": "0.62.0",
+ "versionCode": 147,
+ "versionName": "0.62.1",
  "apk": "MedLoM.apk",
- "size": 39825539,
- "sha256": "4953000fa851e88030ce5180eff7eb0a7177c51f70f488e7f40725eb7fb4e0c8",
+ "size": 39825538,
+ "sha256": "31b2e3167c99a4f66db1f0b5e451eead69d2f68941e0eaaa4268ded4c9626790",
  "notes": [
-  "Voz manos libres en el plano: escucha sin parar, entiende órdenes (pared 3 dos cuarenta, siguiente, altura dos cincuenta, puerta ochenta por dos diez, ventana, enchufe, deshacer, repite, guardar, terminar) y contesta en voz alta.",
-  "Lista de material: pintura, suelo, rodapié y vinilo en envases, cajas, piezas o rollos, con lo que sobra; PDF y pasar al presupuesto.",
-  "Firma del cliente con el dedo en el presupuesto.",
-  "Exportar a Excel (resumen, paredes y huecos) de una habitación o de la vivienda.",
-  "Presupuesto con las medidas de una foto (Más › Presupuesto)."
+  "Precio del microperforado para vehiculos actualizado a 16,07 EUR/m2 (Clickprinting 21/12/2026)"
  ]
 }
