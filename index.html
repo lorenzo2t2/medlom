@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.61.0";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.62.0";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -914,6 +914,16 @@ button.rot-job-card{padding:0;text-align:left;font:inherit;color:var(--fg);backg
 .house-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.house-tools .sub{flex:1 1 100%}
 .house-table{width:100%;border-collapse:collapse;font-size:13px}.house-table th,.house-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}.house-table th:first-child,.house-table td:first-child{text-align:left}.house-table tbody tr{cursor:pointer}.house-table tr.on{background:color-mix(in srgb,var(--accent) 18%,transparent)}.house-table tfoot th{border-bottom:0}
 .house-export{margin-top:12px;gap:8px}
+/* voz manos libres, firma del cliente y lista de material (0.62) */
+#voiceBadge.voz-on,[data-voice-btn].voz-on{background:var(--accent)!important;color:var(--accent-ink)!important;animation:vozPulse 1.4s ease-in-out infinite}
+@keyframes vozPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 0%,transparent)}}
+@media (prefers-reduced-motion:reduce){#voiceBadge.voz-on,[data-voice-btn].voz-on{animation:none}}
+.presu-firma canvas{width:100%;height:auto;aspect-ratio:3/1;background:#fff;border:1.5px dashed var(--line,#999);border-radius:10px;touch-action:none;cursor:crosshair;display:block}
+.presu-firma{flex-direction:column;align-items:stretch}.presu-firma .btn{align-self:flex-start}
+.mat-table{overflow-x:auto;margin:8px 0}.mat-table td small{font-weight:400}
+.mat-opts{margin:10px 0}.mat-opts summary{cursor:pointer;font-weight:700;padding:6px 0}
+.mat-sec{border-top:1px solid var(--line,#8884);padding:8px 0}.mat-on{display:flex;gap:8px;align-items:center;margin:4px 0}
+.mat-sec .field input{min-width:0}
 </style>
 
 <div class="app">
@@ -1388,7 +1398,7 @@ const RoomSketch=(()=>{
  return {detect,simplify,orthogonalize};
 })();
 /* ================= settings ================= */
-const DEF_SET={interfaceMode:'classic',tema:'auto',thumb:'m',sort:'recent',unit:'cm',precision:'auto',loupeDim:true,loupePen:true,loupeZoom:3,confirmExit:true,declutter:true,dimBreak:true,dimGap:'m',snap:true,roomSnap:20,roomRound:0,closeTol:1,roomHeight:0,roomCorner:10,roomQuick:false,detectSens:'normal',photoFix:'auto',camTol:'normal',camTip:true,afterPhoto:'projects',orient:'auto',bigButtons:false,roomPdfElev:'all',roomPdfName:false,filePrefix:'',haptic:true,expQuality:'medium',photoRes:'normal',pdfPage:'a4',pdfAuthor:'',autoSync:true,wifiOnly:true,cloudFolder:'MedLoM',clouds:{gdrive:false,jotta:false},style:null,fontD:'barlow',fontB:'atkinson',btnShape:'round',btnFill:'filled',colors:null,icons:{},toolNames:true,look:null,autoUpdate:true,updLast:0,laserAuto:true};
+const DEF_SET={interfaceMode:'classic',tema:'auto',thumb:'m',sort:'recent',unit:'cm',precision:'auto',loupeDim:true,loupePen:true,loupeZoom:3,confirmExit:true,declutter:true,dimBreak:true,dimGap:'m',snap:true,roomSnap:20,roomRound:0,closeTol:1,roomHeight:0,roomCorner:10,roomQuick:false,detectSens:'normal',photoFix:'auto',camTol:'normal',camTip:true,afterPhoto:'projects',orient:'auto',bigButtons:false,roomPdfElev:'all',roomPdfName:false,filePrefix:'',haptic:true,expQuality:'medium',photoRes:'normal',pdfPage:'a4',pdfAuthor:'',autoSync:true,wifiOnly:true,cloudFolder:'MedLoM',clouds:{gdrive:false,jotta:false},style:null,fontD:'barlow',fontB:'atkinson',btnShape:'round',btnFill:'filled',colors:null,icons:{},toolNames:true,look:null,autoUpdate:true,updLast:0,laserAuto:true,vozHabla:true};
 let SET={...DEF_SET};
 try{const s=JSON.parse(localStorage.getItem('medidaslom-settings'));if(s)SET={...SET,...s}}catch(e){}
 try{if(SET.loupe===false){SET.loupeDim=false;SET.loupePen=false}delete SET.loupe}catch(e){}
@@ -2127,7 +2137,7 @@ async function previewExport(blob,fname,entries,clean){
 function shareSheet(blob,fname,entries,clean){
   const mb=(blob.size/1048576).toLocaleString('es-ES',{maximumFractionDigits:1}),isPdf=/\.pdf$/.test(fname),ext=(fname.split('.').pop()||'').toLowerCase();
   if(NATIVE){
-    const mime={pdf:'application/pdf',zip:'application/zip',csv:'text/csv',json:'application/json',jpg:'image/jpeg'}[ext]||'application/octet-stream';
+    const mime={pdf:'application/pdf',zip:'application/zip',csv:'text/csv',json:'application/json',jpg:'image/jpeg',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',dxf:'application/dxf'}[ext]||'application/octet-stream';
     const m=openModal(`<div class="sheet"><h2>Listo para compartir</h2><p class="txt"><b>${esc(fname)}</b> · ${mb} MB${isPdf&&entries.length?` · ${entries.length} ${entries.length===1?'foto':'fotos'} en un PDF`:''}</p><div class="col"><button class="btn primary" data-a="share">${IC.share}Compartir (WhatsApp, Correo…)</button><button class="btn ghost" data-a="save">Guardar en Documentos › MedLoM</button><button class="btn ghost" data-c>Cerrar</button></div></div>`);
     m.wrap.addEventListener('click',async e=>{if(e.target.closest('[data-c]'))return m.close();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
       if(b.dataset.a==='save')return nativeSaveFlow(m,a=>sendToNative(blob,fname,mime,a),'Guardado en Documentos › MedLoM');
@@ -2137,7 +2147,7 @@ function shareSheet(blob,fname,entries,clean){
     return;
   }
   if(WEBAPP){
-    const mime={pdf:'application/pdf',zip:'application/zip',csv:'text/csv',json:'application/json',jpg:'image/jpeg'}[ext]||'application/octet-stream';
+    const mime={pdf:'application/pdf',zip:'application/zip',csv:'text/csv',json:'application/json',jpg:'image/jpeg',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',dxf:'application/dxf'}[ext]||'application/octet-stream';
     const file=new File([blob],fname,{type:mime});let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
     const m=openModal(`<div class="sheet"><h2>Listo para compartir</h2><p class="txt"><b>${esc(fname)}</b> · ${mb} MB${isPdf&&entries.length?` · ${entries.length} ${entries.length===1?'foto':'fotos'} en un PDF`:''}</p><div class="col">${canShare?`<button class="btn primary" data-a="share">${IC.share}Compartir (WhatsApp, Correo, Archivos…)</button>`:''}${CAN_DIR?`<button class="btn ${canShare?'ghost':'primary'}" data-a="dir">Guardar en Documentos › MedLoM</button>`:''}<button class="btn ${canShare||CAN_DIR?'ghost':'primary'}" data-a="dl">Descargar</button><button class="btn ghost" data-c>Cerrar</button></div></div>`);
     m.wrap.addEventListener('click',async e=>{if(e.target.closest('[data-c]'))return m.close();const b=e.target.closest('[data-a]');if(!b)return;
@@ -2805,8 +2815,8 @@ function openColors(){
 }
 $('#moreTool').onclick=()=>{
   const m=openModal(`<div class="sheet"><h2>Más herramientas</h2><div class="plist editor-more-tools">${MORE.map(([t,n,ic])=>`<button data-t="${t}" style="display:flex;gap:12px;align-items:center"><svg viewBox="0 0 24 24">${ic}</svg><span style="margin:0;font-size:15px;color:var(--fg);font-weight:700">${n}</span></button>`).join('')}</div>
-    <p class="note">El plano de perspectiva corrige las medidas de fotos hechas en ángulo: marca un rectángulo cuyas medidas reales conozcas y las cotas de ese mismo plano se calculan bien aunque la foto esté torcida.</p><div class="row"><button class="btn ghost" data-c>Cerrar</button></div></div>`,{bottom:true});
-  m.wrap.addEventListener('click',e=>{if(e.target.closest('[data-c]'))return m.close();const b=e.target.closest('[data-t]');if(b){m.close(true);if(b.dataset.t===tool)return;setTool(b.dataset.t)}});
+    <button class="btn ghost wide" data-presu-foto style="margin:10px 0">Presupuesto con las medidas de esta foto</button><p class="note">El plano de perspectiva corrige las medidas de fotos hechas en ángulo: marca un rectángulo cuyas medidas reales conozcas y las cotas de ese mismo plano se calculan bien aunque la foto esté torcida.</p><div class="row"><button class="btn ghost" data-c>Cerrar</button></div></div>`,{bottom:true});
+  m.wrap.addEventListener('click',e=>{if(e.target.closest('[data-c]'))return m.close();if(e.target.closest('[data-presu-foto]')){m.close(true);try{photoPresupuesto()}catch(err){toast(err.message||'No se pudo hacer el presupuesto')}return}const b=e.target.closest('[data-t]');if(b){m.close(true);if(b.dataset.t===tool)return;setTool(b.dataset.t)}});
 };
 /* multi-point tools: chain, poly, angle */
 let mp=null;
@@ -3481,6 +3491,7 @@ async function renderSettings(){
     ${SET.dimBreak!==false?row('Tamaño del hueco','',segH('dimGap',[['s','Pequeño'],['m','Normal'],['l','Grande'],['xl','Muy grande']])):''}
     ${row('Colocar los números automáticamente','Aparta los números de otras líneas y textos, y los reduce si no caben. Los que muevas tú no se tocan.',swH('declutter'))}
     ${row('Vibración','Al mantener pulsada una medida para moverla.',swH('haptic'))}
+    ${row('Contestar en voz alta','Con VOZ en el plano (manos libres), MedLoM dice en voz alta lo que ha anotado.',swH('vozHabla'))}
   </div></div>
   <div class="sgroup"><h3>Plano</h3><div class="scard">
     ${row('Pared inclinada','Al dibujar un plano, una pared que se desvía menos de estos grados de horizontal o vertical se endereza (error de dibujo); si se desvía más, se mantiene como pared inclinada.',segH('roomSnap',[[10,'10°'],[15,'15°'],[20,'20°'],[30,'30°'],[40,'40°']]))}
@@ -4208,7 +4219,10 @@ const LAPI=NATIVE&&NATIVE.hasLaser?NATIVE:{
 };
 /* ================= dictar medidas por voz =================
    Se dice la medida («tres coma veinte», «2 metros 35», «320», «ochenta y cinco centímetros») y entra
-   por el mismo camino que el medidor láser: la cota seleccionada, la pared del plano o el campo con el cursor. */
+   por el mismo camino que el medidor láser: la cota seleccionada, la pared del plano o el campo con el cursor.
+   En el plano de una habitación, VOZ abre el modo manos libres: escucha sin parar, entiende órdenes
+   («pared 3 dos cuarenta», «altura dos cincuenta», «puerta ochenta», «siguiente», «deshacer», «terminar»)
+   y contesta en voz alta lo que ha anotado. */
 const VOZ_N={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,
   dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiun:21,veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,
   veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,doscientas:200,trescientos:300,
@@ -4242,7 +4256,111 @@ function vozMedida(t){
   if(!u){const hasDec=nums[0].dec||iSep>0;u=hasDec&&v<30?'m':(SET.unit||'cm')}
   const m=v*TOMM[u]/1000;return m>0&&m<500?m:null;
 }
+/* ---------- hablar: contesta en voz alta (motor del móvil en la APK, del navegador en la web) ---------- */
+const VOZ={on:false,rec:null,mute:0,fails:0,timer:0,last:''};
+function vozDecir(t){
+  if(SET.vozHabla===false||!t)return 0;const ms=700+String(t).length*65;VOZ.mute=Date.now()+ms;
+  try{if(NATIVE&&NATIVE.speak){NATIVE.speak(String(t));return ms}}catch(e){}
+  try{if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t));u.lang='es-ES';u.rate=1.05;speechSynthesis.speak(u);return ms}}catch(e){}
+  return 0;
+}
+const vozM=m=>fmt(m,'m').replace('.',',')+' metros';
+const vozNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¿?¡!.]+$/,'').trim();
+/* «tres», «3», «la tercera»… → número entero o null */
+const VOZ_ORD={primera:1,primero:1,segunda:2,segundo:2,tercera:3,tercero:3,cuarta:4,cuarto:4,quinta:5,quinto:5,sexta:6,sexto:6,septima:7,septimo:7,octava:8,octavo:8,novena:9,noveno:9,decima:10,decimo:10};
+function vozNumero(x){if(/^\d+$/.test(x))return +x;if(x in VOZ_ORD)return VOZ_ORD[x];if(x in VOZ_N&&VOZ_N[x]<100)return VOZ_N[x];return null}
+/* medida de un hueco: sin unidad, menos de 10 son metros, hasta 400 centímetros y si no milímetros */
+function vozHueco(t){const x=vozNorm(t);if(!x)return null;
+  if(/\b(metros?|centimetros?|milimetros?|cm|mm|m|pulgadas?)\b|coma|punto|\d,\d/.test(x))return vozMedida(x);
+  const u0=SET.unit;let m;SET.unit='cm';try{m=vozMedida(x)}finally{SET.unit=u0}if(m==null)return null;
+  const n=Math.round(m*1000)/10;return n<10?n:n<400?n/100:n/1000}
+const roomWallsOrdered=r=>[...r.walls].sort((a,b)=>RoomPlan.number(r,a.id)-RoomPlan.number(r,b.id));
+function vozRoomSel(id){try{flushRoomInputs()}catch(e){}ROOMUI.selected=id;ROOMUI.selectedOpening=null;refreshRoom()}
+function vozWallInfo(){const r=ROOMUI.model,w=r&&r.walls.find(x=>x.id===ROOMUI.selected);if(!w)return'';return RoomPlan.segmentLabel(r,w)+(w.lengthMm>0?', '+vozM(w.lengthMm/1000):', por medir')}
+function vozAct(a){const b=roomView.querySelector(`[data-room-action="${a}"]`);if(b)b.click()}
+/* órdenes del modo manos libres. Devuelve true si la frase era una orden (aunque fallara). */
+function vozOrden(texts){
+  const t=vozNorm(texts[0]);
+  if(/^(terminar|termina|termine|listo|lista|para|parar|salir|fin|stop|acabar|acaba|ya esta)\b/.test(t)){vozParar(true);return true}
+  if(/^(ayuda|que puedo decir|ordenes|comandos)\b/.test(t)){vozAyuda(true);return true}
+  if(!roomOpen())return false;
+  const r=ROOMUI.model;
+  if(/^(deshacer|deshaz|borra|borrar|quita eso|me he equivocado)\b/.test(t)){vozAct('undo');vozDecir('Deshecho. '+vozWallInfo());return true}
+  if(/^(guardar|guarda|graba)\b/.test(t)){saveRoom().then(ok=>vozDecir(ok?'Plano guardado':'No se pudo guardar'));return true}
+  if(/^(repite|repetir|donde estoy|que pared|cuanto)\b/.test(t)){vozDecir(vozWallInfo());return true}
+  if(/^(cerrar|cierra)( el)? contorno\b/.test(t)&&!r){vozAct('close-contour');vozDecir('Contorno cerrado. '+vozWallInfo());return true}
+  if(!r)return false;
+  const ws=roomWallsOrdered(r),idx=ws.findIndex(w=>w.id===ROOMUI.selected);
+  if(/^(siguiente|otra|proxima|la siguiente|adelante)\b/.test(t)){vozRoomSel(ws[(idx+1)%ws.length].id);vozDecir(vozWallInfo());return true}
+  if(/^(anterior|atras|la anterior)\b/.test(t)){vozRoomSel(ws[(idx-1+ws.length)%ws.length].id);vozDecir(vozWallInfo());return true}
+  let m=t.match(/^(?:la )?(?:altura|alto del techo|techo)\s*(?:de|es)?\s*(.*)$/);
+  if(m){const v=texts.map(x=>vozMedida(vozNorm(x).replace(/^(?:la )?(?:altura|alto del techo|techo)\s*(?:de|es)?\s*/,''))).find(v=>v!=null);
+    if(v==null){vozDecir('Dime la altura, por ejemplo altura dos cincuenta');return true}
+    const el=$('#roomHeight'),rv=roomVal(v);el.value=String(rv.v);try{flushRoomInputs(true);vozDecir('Altura '+vozM(v))}catch(e){vozDecir(e.message)}return true}
+  m=t.match(/^(?:la )?(?:pared|tramo|lado|muro)\s+(?:numero\s+)?(\S+)\s*(.*)$/);
+  if(m){const n=vozNumero(m[1]),w=n&&ws[n-1];if(!w){vozDecir(`No hay pared ${m[1]}. Hay ${ws.length}`);return true}
+    vozRoomSel(w.id);const rest=m[2].replace(/^(mide|de|es|son)\s+/,'');
+    if(rest){const v=texts.map(x=>{const mm=vozNorm(x).match(/^(?:la )?(?:pared|tramo|lado|muro)\s+(?:numero\s+)?\S+\s*(?:mide |de |es |son )?(.*)$/);return mm&&mm[1]?vozMedida(mm[1]):null}).find(v=>v!=null);
+      if(v!=null){vozMedidaRoom(v);return true}}
+    vozDecir(vozWallInfo());return true}
+  m=t.match(/^(?:una |un |pon |anade |mete )?(puerta|ventana|enchufe|interruptor)\b\s*(?:de\s+)?(.*)$/);
+  if(m){vozHuecoAdd(m[1],m[2]);return true}
+  return false;
+}
+function vozHuecoAdd(kind,rest){
+  const type={puerta:'door',ventana:'window',enchufe:'socket',interruptor:'switch'}[kind],r=ROOMUI.model,w=r.walls.find(x=>x.id===ROOMUI.selected);
+  if(!w||!(w.lengthMm>0)||!r.heightMm){vozDecir('Antes mide esta pared y di la altura');return}
+  const fixture=type==='switch'||type==='socket';
+  let wid=fixture?80:type==='door'?800:1200,hei=fixture?80:type==='door'?2100:1000,sill=type==='door'?0:type==='window'?1000:type==='socket'?300:1100,left=null;
+  /* «ochenta por dos diez a cincuenta de la esquina» · «a un metro del suelo» */
+  let s=' '+rest+' ';
+  const at=s.match(/\s+a\s+(.+?)\s+(?:de la|del|desde la|desde el)\s+(esquina|izquierda|derecha|suelo)\b/);
+  if(at){const v=vozHueco(at[1]);if(v!=null){if(at[2]==='suelo')sill=v*1000;else left=v*1000;if(at[2]==='derecha')left=Math.max(0,w.lengthMm-v*1000-wid);}s=s.replace(at[0],' ')}
+  const dims=s.trim()?s.trim().split(/\s+(?:por|x)\s+/):[];
+  if(dims[0]){const v=vozHueco(dims[0]);if(v!=null)wid=v*1000}
+  if(dims[1]){const v=vozHueco(dims[1]);if(v!=null)hei=v*1000}
+  if(at&&at[2]==='derecha')left=Math.max(0,w.lengthMm-vozHueco(at[1])*1000-wid);
+  if(left==null)left=Math.max(0,(w.lengthMm-wid)/2);/* sin distancia: centrada en la pared */
+  try{const o={id:uid(),type,widthMm:Math.round(wid),heightMm:Math.round(hei),offsetMm:RoomPlan.frontOffset(r,w.id,Math.round(left),Math.round(wid)),sillMm:Math.round(sill),referenceId:null};
+    roomChange(RoomPlan.addOpening(r,w.id,o));refreshRoom();
+    vozDecir(`${roomElementName(type)} de ${fmt(wid/1000,'m').replace('.',',')} por ${fmt(hei/1000,'m').replace('.',',')} en ${RoomPlan.segmentLabel(r,w)}`)}
+  catch(e){vozDecir('No cabe: '+(e.message||'revisa las medidas'))}
+}
+/* una medida suelta en el plano: va a la pared seleccionada y pasa a la siguiente */
+function vozMedidaRoom(m){
+  const r=ROOMUI.model,w=r&&r.walls.find(x=>x.id===ROOMUI.selected),lab=w?RoomPlan.segmentLabel(r,w):'';
+  MSRC='Voz';try{window.__medlomLaser({m,name:'voz'})}finally{MSRC='Láser'}
+  const r2=ROOMUI.model,nw=r2&&r2.walls.find(x=>x.id===ROOMUI.selected);
+  vozDecir(`${lab} ${vozM(m)}.`+(nw&&nw.id!==(w&&w.id)?' Ahora '+RoomPlan.segmentLabel(r2,nw):r2&&!RoomPlan.nextWall(r2,ROOMUI.selected)?' Todas medidas. Di la altura':''));
+}
+function vozAyuda(hablar){
+  const txt='Di la medida de la pared marcada, por ejemplo tres veinte. También: pared tres dos cuarenta, siguiente, anterior, altura dos cincuenta, puerta ochenta por dos diez, ventana uno veinte, deshacer, repite, guardar y terminar.';
+  if(hablar)vozDecir(txt);return txt;
+}
+/* ---------- escuchar ---------- */
+function vozBtnState(){document.querySelectorAll('#voiceBadge,[data-voice-btn]').forEach(b=>{b.classList.toggle('voz-on',VOZ.on);b.setAttribute('aria-pressed',String(VOZ.on));b.textContent=VOZ.on?'● VOZ':'VOZ';b.title=VOZ.on?'Manos libres: toca para parar':'Dictar por voz'})}
+function vozParar(hablar){if(!VOZ.on)return;VOZ.on=false;clearTimeout(VOZ.timer);try{VOZ.rec&&VOZ.rec.abort()}catch(e){}VOZ.rec=null;try{NATIVE&&NATIVE.voiceStop&&NATIVE.voiceStop()}catch(e){}vozBtnState();if(hablar)vozDecir('Manos libres apagado');toast('Manos libres apagado')}
+function vozSiguiente(delay){clearTimeout(VOZ.timer);if(!VOZ.on)return;VOZ.timer=setTimeout(vozEscucharUna,Math.max(delay||0,VOZ.mute-Date.now(),250))}
+function vozEscucharUna(){
+  if(!VOZ.on)return;
+  if(NATIVE&&NATIVE.voiceListen){try{if(NATIVE.voiceListen())return}catch(e){}}
+  if(NATIVE&&NATIVE.voice){/* móvil sin reconocedor en segundo plano: ventana de dictado de Google cada vez */try{if(NATIVE.voice())return}catch(e){}vozParar();toast('Este móvil no tiene dictado por voz. Instala o activa la app de Google.');return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){vozParar();return}
+  const r=new SR();VOZ.rec=r;r.lang='es-ES';r.maxAlternatives=5;r.interimResults=false;r.continuous=false;
+  let got=false;
+  r.onresult=e=>{got=true;const res=e.results[e.results.length-1];if(Date.now()<VOZ.mute)return;window.__medlomVoice({texts:Array.from(res,a=>a.transcript)})};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){vozParar();toast('Permite el micrófono para dictar medidas')}};
+  r.onend=()=>{VOZ.rec=null;if(!VOZ.on)return;if(!got&&++VOZ.fails>=20){vozParar();toast('Manos libres en pausa: no te oigo. Toca VOZ para seguir.');return}if(got)VOZ.fails=0;vozSiguiente(150)};
+  try{r.start()}catch(e){vozSiguiente(600)}
+}
+function vozEmpezar(){
+  if(VOZ.on){vozParar(true);return}
+  VOZ.on=true;VOZ.fails=0;vozBtnState();
+  const ms=vozDecir(ROOMUI.model?'Manos libres. '+vozWallInfo():'Manos libres. Te escucho');
+  toast('Manos libres: '+vozAyuda(false));vozSiguiente(ms?ms:200);
+}
 function vozEscuchar(){
+  if(roomOpen()){vozEmpezar();return}/* en el plano: manos libres */
   if(NATIVE&&NATIVE.voice){try{if(!NATIVE.voice())toast('Este móvil no tiene dictado por voz. Instala o activa la app de Google.')}catch(e){toast('No se pudo abrir el dictado')}return}
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){toast('Este navegador no tiene dictado por voz. Usa Chrome o Edge.');return}
@@ -4251,15 +4369,32 @@ function vozEscuchar(){
   r.onerror=e=>toast(e.error==='not-allowed'?'Permite el micrófono para dictar medidas':e.error==='no-speech'?'No te he oído. Vuelve a tocar VOZ.':'No se pudo usar el dictado');
   try{r.start();toast('Te escucho: di la medida')}catch(e){toast('No se pudo usar el dictado')}
 }
+/* estado del reconocedor nativo (manos libres): al acabar cada frase se vuelve a escuchar */
+window.__medlomVoiceState=o=>{
+  if(!VOZ.on)return;
+  if(o&&o.error==='permiso'){vozParar();toast('Permite el micrófono a MedLoM para usar manos libres');return}
+  if(o&&o.state==='end'){if(o.error&&++VOZ.fails>=20){vozParar();toast('Manos libres en pausa: no te oigo. Toca VOZ para seguir.');return}vozSiguiente(o.error?300:150)}
+};
 window.__medlomVoice=o=>{
-  const texts=(o&&o.texts)||[];if(!texts.length){if(o&&o.error)toast('No se pudo abrir el dictado');return}
-  let m=null;for(const t of texts){m=vozMedida(t);if(m!=null)break}
-  if(m==null){toast(`No he entendido una medida en «${texts[0]}»`);return}
-  MSRC='Voz';try{window.__medlomLaser({m,name:'voz'})}finally{MSRC='Láser'}
+  const texts=((o&&o.texts)||[]).filter(Boolean);
+  if(!texts.length){if(VOZ.on){if(o&&o.error&&++VOZ.fails>=20){vozParar();return}vozSiguiente(300);return}if(o&&o.error)toast('No se pudo abrir el dictado');return}
+  VOZ.fails=0;VOZ.last=texts[0];
+  try{
+    if(VOZ.on&&vozOrden(texts))return;
+    let m=null;for(const t of texts){m=vozMedida(t);if(m!=null)break}
+    if(m==null){if(VOZ.on)vozDecir('No te he entendido');toast(`No he entendido una medida en «${texts[0]}»`);return}
+    if(VOZ.on&&roomOpen()&&ROOMUI.model){vozMedidaRoom(m);return}
+    MSRC='Voz';try{window.__medlomLaser({m,name:'voz'})}finally{MSRC='Láser'}
+    if(VOZ.on)vozDecir(vozM(m));
+  }catch(e){toast(e.message||'No se pudo aplicar')}
+  finally{if(VOZ.on)vozSiguiente(200)}
 };
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#voiceBadge,[data-voice-btn]'))vozEscuchar()});
-const vozOk=()=>!!((NATIVE&&NATIVE.voice)||window.SpeechRecognition||window.webkitSpeechRecognition);
-function vozBadge(){document.querySelectorAll('#voiceBadge,[data-voice-btn]').forEach(b=>b.hidden=!vozOk())}
+/* al salir del plano se apaga el manos libres */
+window.addEventListener('popstate',()=>setTimeout(()=>{if(VOZ.on&&!roomOpen())vozParar()},50));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&VOZ.on)vozParar()});
+const vozOk=()=>!!((NATIVE&&(NATIVE.voice||NATIVE.voiceListen))||window.SpeechRecognition||window.webkitSpeechRecognition);
+function vozBadge(){document.querySelectorAll('#voiceBadge,[data-voice-btn]').forEach(b=>b.hidden=!vozOk());vozBtnState()}
 setTimeout(vozBadge,0);
 /* ================= medir con la cámara (realidad aumentada, WebXR) =================
    Solo en navegadores que la admiten (Chrome en Android con ARCore). Apuntas la cruz al primer punto,
@@ -4949,7 +5084,7 @@ function startRoomEditor(model,projectId,options={}){
  ROOMUI.savedKey=roomKey();pushView({v:'room'});renderRoomEditor();
 }
 function renderRoomEditor(){
- roomView.innerHTML=`<header class="top band"><button class="ib" data-room-back aria-label="Volver">${IC.back}</button><button class="titlebtn" data-room-rename><span class="brand"><b id="roomTitle">${esc(ROOMUI.name)}</b><span class="sub" id="roomSaveState"></span></span></button><button type="button" class="btn ghost" data-laser-btn hidden aria-label="Medidor láser" style="padding:0 10px;min-width:0;font-size:12px;border:1.5px solid var(--accent);color:var(--accent-text)">LÁSER</button><button type="button" class="btn ghost" data-voice-btn hidden aria-label="Dictar una medida por voz" style="padding:0 10px;min-width:0;font-size:12px;border:1.5px solid var(--accent);color:var(--accent-text)">VOZ</button><button type="button" class="btn ghost" data-ar-btn hidden aria-label="Medir con la cámara" style="padding:0 10px;min-width:0;font-size:12px;border:1.5px solid var(--accent);color:var(--accent-text)">AR</button><button class="btn primary" id="roomSave" data-room-save>Guardar</button></header><div class="scroll band room-work"><div class="room-view-tabs" role="group" aria-label="Vista del plano"><button data-room-mode="plan">Planta</button><button data-room-mode="elevation">Frontal</button><button data-room-mode="elevations" aria-label="Todos los alzados">Alzados</button><button data-room-mode="three">3D</button></div><div class="room-layout"><section class="room-drawing"><div class="room-stage" id="roomStage" aria-label="Área de dibujo del plano"></div><div class="room-view-tools"><button class="btn ghost room-compact-back" data-room-back aria-label="Volver">←</button><button class="btn ghost" data-room-action="zoom-out" aria-label="Alejar">−</button><button class="btn ghost" data-room-action="fit">Ajustar</button><button class="btn ghost" data-room-action="zoom-in" aria-label="Acercar">+</button><button class="btn ghost" data-room-action="rotate-left" aria-label="Girar vista 3D a la izquierda">↶</button><button class="btn ghost" data-room-action="rotate-right" aria-label="Girar vista 3D a la derecha">↷</button><button class="btn ghost" data-room-action="fullscreen" aria-label="Pantalla completa" title="Pantalla completa">⛶</button><button class="btn ghost" data-room-action="edit-wall" hidden>Controles</button><button class="btn ghost" data-room-action="undo">Deshacer</button><button class="btn primary" data-room-action="close-contour" data-room-quick-close>Cerrar</button><button class="btn primary room-compact-save" data-room-save>Guardar</button></div><div id="roomStripMeasures" class="room-strip-measures" hidden></div><p class="note" id="roomHint" role="status"></p></section><section class="room-controls"><div id="roomSketchControls"><div class="room-input-modes" role="group" aria-label="Método de dibujo"><button class="btn ghost" data-room-input="points">Por puntos</button><button class="btn ghost" data-room-input="draw">Dibujar</button></div><label class="room-angle-toggle"><input type="checkbox" id="roomRightAngles" checked><span>Ángulos rectos</span></label><p class="txt">Dibuja el contorno con el dedo o el lápiz. Vuelve al inicio o pulsa Cerrar contorno; no necesitas contar las paredes.</p><button class="btn primary" data-room-action="close-contour">Cerrar contorno</button></div><div id="roomMeasureControls" hidden><label class="col"><span>Tramo seleccionado</span><select id="roomWall" aria-label="Tramo seleccionado"></select></label><label class="col"><span>Tipo de tramo</span><select id="roomKind"><option value="wall">Pared</option><option value="column">Cara de columna / entrante</option></select></label><button class="btn ghost" data-room-action="straighten">Enderezar paredes y columnas</button><button class="btn ghost" data-room-action="first">Esta será la primera pared</button><form id="roomLengthForm"><label class="col"><span id="roomLengthLabel">Longitud</span><div class="room-input-row"><input id="roomLength" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" aria-label="Longitud de pared"><span>${esc(roomUnit())}</span></div></label><button class="btn primary wide" type="submit">Confirmar y siguiente pared →</button><button type="button" class="btn ghost" id="roomDiff" data-room-action="diff" hidden>Calcular por diferencia</button></form><label class="col"><span>Altura de pared</span><div class="room-input-row"><input id="roomHeight" type="number" min="0" step="any" inputmode="decimal" aria-label="Altura de pared"><span>${esc(roomUnit())}</span></div></label><div class="room-opening-actions"><button class="btn ghost" data-room-action="door">+ Puerta</button><button class="btn ghost" data-room-action="window">+ Ventana</button><button class="btn ghost" data-room-action="switch">+ Interruptor</button><button class="btn ghost" data-room-action="socket">+ Enchufe</button><button class="btn ghost" data-room-action="fromphoto">+ Desde foto</button></div><div id="roomOpenings"></div><div id="roomDimensions" class="room-dimensions"></div><div class="room-export-actions"><button class="btn ghost" data-room-action="svg">Exportar vista SVG</button><button class="btn ghost" data-room-action="dxf">Planta DXF (CAD)</button><button class="btn ghost" data-room-action="presu">Presupuesto PDF</button><button class="btn ghost" data-room-action="pdf">Planta y alzados PDF</button><button class="btn ghost" data-room-action="redraw">Redibujar contorno</button></div></div></section></div></div>`;
+ roomView.innerHTML=`<header class="top band"><button class="ib" data-room-back aria-label="Volver">${IC.back}</button><button class="titlebtn" data-room-rename><span class="brand"><b id="roomTitle">${esc(ROOMUI.name)}</b><span class="sub" id="roomSaveState"></span></span></button><button type="button" class="btn ghost" data-laser-btn hidden aria-label="Medidor láser" style="padding:0 10px;min-width:0;font-size:12px;border:1.5px solid var(--accent);color:var(--accent-text)">LÁSER</button><button type="button" class="btn ghost" data-voice-btn hidden aria-label="Dictar una medida por voz" style="padding:0 10px;min-width:0;font-size:12px;border:1.5px solid var(--accent);color:var(--accent-text)">VOZ</button><button type="button" class="btn ghost" data-ar-btn hidden aria-label="Medir con la cámara" style="padding:0 10px;min-width:0;font-size:12px;border:1.5px solid var(--accent);color:var(--accent-text)">AR</button><button class="btn primary" id="roomSave" data-room-save>Guardar</button></header><div class="scroll band room-work"><div class="room-view-tabs" role="group" aria-label="Vista del plano"><button data-room-mode="plan">Planta</button><button data-room-mode="elevation">Frontal</button><button data-room-mode="elevations" aria-label="Todos los alzados">Alzados</button><button data-room-mode="three">3D</button></div><div class="room-layout"><section class="room-drawing"><div class="room-stage" id="roomStage" aria-label="Área de dibujo del plano"></div><div class="room-view-tools"><button class="btn ghost room-compact-back" data-room-back aria-label="Volver">←</button><button class="btn ghost" data-room-action="zoom-out" aria-label="Alejar">−</button><button class="btn ghost" data-room-action="fit">Ajustar</button><button class="btn ghost" data-room-action="zoom-in" aria-label="Acercar">+</button><button class="btn ghost" data-room-action="rotate-left" aria-label="Girar vista 3D a la izquierda">↶</button><button class="btn ghost" data-room-action="rotate-right" aria-label="Girar vista 3D a la derecha">↷</button><button class="btn ghost" data-room-action="fullscreen" aria-label="Pantalla completa" title="Pantalla completa">⛶</button><button class="btn ghost" data-room-action="edit-wall" hidden>Controles</button><button class="btn ghost" data-room-action="undo">Deshacer</button><button class="btn primary" data-room-action="close-contour" data-room-quick-close>Cerrar</button><button class="btn primary room-compact-save" data-room-save>Guardar</button></div><div id="roomStripMeasures" class="room-strip-measures" hidden></div><p class="note" id="roomHint" role="status"></p></section><section class="room-controls"><div id="roomSketchControls"><div class="room-input-modes" role="group" aria-label="Método de dibujo"><button class="btn ghost" data-room-input="points">Por puntos</button><button class="btn ghost" data-room-input="draw">Dibujar</button></div><label class="room-angle-toggle"><input type="checkbox" id="roomRightAngles" checked><span>Ángulos rectos</span></label><p class="txt">Dibuja el contorno con el dedo o el lápiz. Vuelve al inicio o pulsa Cerrar contorno; no necesitas contar las paredes.</p><button class="btn primary" data-room-action="close-contour">Cerrar contorno</button></div><div id="roomMeasureControls" hidden><label class="col"><span>Tramo seleccionado</span><select id="roomWall" aria-label="Tramo seleccionado"></select></label><label class="col"><span>Tipo de tramo</span><select id="roomKind"><option value="wall">Pared</option><option value="column">Cara de columna / entrante</option></select></label><button class="btn ghost" data-room-action="straighten">Enderezar paredes y columnas</button><button class="btn ghost" data-room-action="first">Esta será la primera pared</button><form id="roomLengthForm"><label class="col"><span id="roomLengthLabel">Longitud</span><div class="room-input-row"><input id="roomLength" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" aria-label="Longitud de pared"><span>${esc(roomUnit())}</span></div></label><button class="btn primary wide" type="submit">Confirmar y siguiente pared →</button><button type="button" class="btn ghost" id="roomDiff" data-room-action="diff" hidden>Calcular por diferencia</button></form><label class="col"><span>Altura de pared</span><div class="room-input-row"><input id="roomHeight" type="number" min="0" step="any" inputmode="decimal" aria-label="Altura de pared"><span>${esc(roomUnit())}</span></div></label><div class="room-opening-actions"><button class="btn ghost" data-room-action="door">+ Puerta</button><button class="btn ghost" data-room-action="window">+ Ventana</button><button class="btn ghost" data-room-action="switch">+ Interruptor</button><button class="btn ghost" data-room-action="socket">+ Enchufe</button><button class="btn ghost" data-room-action="fromphoto">+ Desde foto</button></div><div id="roomOpenings"></div><div id="roomDimensions" class="room-dimensions"></div><div class="room-export-actions"><button class="btn ghost" data-room-action="svg">Exportar vista SVG</button><button class="btn ghost" data-room-action="dxf">Planta DXF (CAD)</button><button class="btn ghost" data-room-action="presu">Presupuesto PDF</button><button class="btn ghost" data-room-action="mat">Lista de material</button><button class="btn ghost" data-room-action="xlsx">Excel</button><button class="btn ghost" data-room-action="pdf">Planta y alzados PDF</button><button class="btn ghost" data-room-action="redraw">Redibujar contorno</button></div></div></section></div></div>`;
  $('#roomLengthForm').onsubmit=e=>{e.preventDefault();try{applyRoomLength(true);}catch(err){toast(err.message);}};
  $('#roomWall').onchange=e=>{const id=e.target.value;try{flushRoomInputs();ROOMUI.selected=id;ROOMUI.selectedOpening=null;refreshRoom();}catch(err){toast(err.message);e.target.value=ROOMUI.selected;}};
  $('#roomKind').onchange=e=>{try{flushRoomInputs();roomChange(RoomPlan.setKind(ROOMUI.model,ROOMUI.selected,e.target.value));}catch(err){toast(err.message);refreshRoom();}};
@@ -5120,6 +5255,8 @@ roomView.addEventListener('click',async e=>{
   else if(action==='redraw'){const yes=await dialog('¿Redibujar el contorno?','El nuevo boceto empezará sin medidas ni huecos. Puedes deshacerlo mientras editas.',[{id:'y',label:'Redibujar',kind:'primary'},{id:'n',label:'Cancelar'}]);if(yes==='y'){roomRemember();ROOMUI.model=null;ROOMUI.points=[];ROOMUI.mode='plan';refreshRoom();}}
   else if(action==='svg'||action==='pdf'||action==='dxf')await exportRoom(action);
   else if(action==='presu'){flushRoomInputs();openPresupuesto();}
+  else if(action==='mat'){flushRoomInputs();openMateriales();}
+  else if(action==='xlsx'){flushRoomInputs();if(!ROOMUI.model)throw Error('Completa el contorno antes de exportar');await exportExcel(ROOMUI.name,[{...RoomPlan.clean(ROOMUI.model),name:ROOMUI.name}]);}
  }catch(err){toast(err.message||'No se pudo completar la acción');}
 });
 
@@ -5587,13 +5724,15 @@ function openPresupuesto(opts){
   if(!opts){if(!ROOMUI.model)throw Error('Completa el contorno antes de hacer el presupuesto');const rr=RoomPlan.clean(ROOMUI.model);opts={name:rr.name,q:roomQuantities(rr)}}
   const r={name:opts.name},q=opts.q,mem=SET.presu||{};
   const n2=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const lines=PRESU_DEF.map(d=>({...d,qty:+(q[d.k]||0).toFixed(2),price:(mem.prices||{})[d.c]??'',on:(mem.off||[]).indexOf(d.c)<0}));
+  /* opts.lines sustituye a los conceptos del plano (presupuesto desde una foto); opts.add añade los de la lista de material */
+  const lines=(opts.lines||PRESU_DEF.map(d=>({...d,qty:+(q[d.k]||0).toFixed(2)}))).map(d=>({...d,qty:+(+d.qty||0).toFixed(2),price:(mem.prices||{})[d.c]??'',on:(mem.off||[]).indexOf(d.c)<0}));
+  (opts.add||[]).forEach(d=>lines.push({c:d.c,u:d.u||'ud',qty:+(+d.qty||0).toFixed(2),price:(mem.prices||{})[d.c]??'',on:true}));
   (mem.extra||[]).forEach(x=>lines.push({c:x.c,u:x.u||'ud',qty:1,price:x.price??'',on:true,extra:true}));
   const row=(l,i)=>`<div class="presu-row" data-r="${i}"><input type="checkbox" data-on ${l.on?'checked':''} aria-label="Incluir ${esc(l.c)}">
     <input type="text" data-c value="${esc(l.c)}" aria-label="Concepto"><input type="text" inputmode="decimal" data-q value="${l.qty?String(l.qty).replace('.',','):''}" aria-label="Cantidad"><span class="sub">${esc(l.u)}</span>
     <input type="text" inputmode="decimal" data-p value="${l.price===''?'':String(l.price).replace('.',',')}" placeholder="€/${esc(l.u)}" aria-label="Precio por ${esc(l.u)}"></div>`;
   const m=openModal(`<form class="sheet presu" autocomplete="off"><h2>Presupuesto · ${esc(r.name)}</h2>
-    <p class="note">Medidas del plano: suelo ${n2(q.floor)} m² · paredes ${n2(q.walls)} m² (sin puertas ni ventanas) · perímetro ${n2(q.perim)} m${q.h?'':' · <b>falta la altura</b> para calcular las paredes'}${opts.rooms?` · ${opts.rooms} habitaciones`:''}${q.complete?'':' · <b>el plano no está completo</b>: revisa las cantidades'}.</p>
+    <p class="note">${opts.info?esc(opts.info):`Medidas del plano: suelo ${n2(q.floor)} m² · paredes ${n2(q.walls)} m² (sin puertas ni ventanas) · perímetro ${n2(q.perim)} m${q.h?'':' · <b>falta la altura</b> para calcular las paredes'}${opts.rooms?` · ${opts.rooms} habitaciones`:''}${q.complete?'':' · <b>el plano no está completo</b>: revisa las cantidades'}.`}</p>
     <div class="presu-head sub"><span></span><span>Concepto</span><span>Cantidad</span><span></span><span>Precio</span></div>
     <div id="presuRows">${lines.map(row).join('')}</div>
     <button type="button" class="btn ghost" data-add>+ Añadir concepto</button>
@@ -5601,6 +5740,7 @@ function openPresupuesto(opts){
     <div class="field"><label class="col"><span>Tus datos (empresa, teléfono, NIF)</span><textarea id="presuYo" rows="2">${esc(mem.yo||SET.pdfAuthor||'')}</textarea></label></div>
     <div class="field"><label class="col"><span>IVA %</span><input type="text" inputmode="decimal" id="presuIva" value="${mem.iva??21}"></label><label class="col"><span>Válido (días)</span><input type="text" inputmode="numeric" id="presuDias" value="${mem.dias??30}"></label></div>
     <div class="field"><label class="col"><span>Notas</span><textarea id="presuNotas" rows="2" placeholder="Forma de pago, plazos, lo que no incluye…">${esc(mem.notas||'')}</textarea></label></div>
+    <div class="field presu-firma"><label class="col"><span>Firma del cliente <small class="sub">(opcional: que firme con el dedo)</small></span><canvas id="presuFirma" width="900" height="300" aria-label="Recuadro para la firma del cliente"></canvas></label><button type="button" class="btn ghost" data-firma-clear>Borrar firma</button></div>
     <p class="txt" id="presuTot" style="font-weight:700"></p>
     <div class="row"><button type="button" class="btn ghost" data-c>Cancelar</button><button class="btn primary" type="submit">Crear PDF</button></div></form>`);
   const f=m.wrap.querySelector('form'),num=v=>{const x=parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isFinite(x)?x:0};
@@ -5609,6 +5749,7 @@ function openPresupuesto(opts){
   const upd=()=>{const t=total();f.querySelector('#presuTot').textContent=`Base ${n2(t.base)} € · IVA ${n2(t.ivaV)} € · Total ${n2(t.tot)} €`};
   f.addEventListener('input',upd);f.addEventListener('change',upd);upd();
   f.querySelector('[data-c]').onclick=()=>m.close();
+  const firma=firmaPad(f.querySelector('#presuFirma'));f.querySelector('[data-firma-clear]').onclick=()=>firma.clear();
   f.querySelector('[data-add]').onclick=()=>{lines.push({c:'',u:'ud',qty:1,price:'',on:true,extra:true});const box=f.querySelector('#presuRows');box.insertAdjacentHTML('beforeend',row(lines[lines.length-1],lines.length-1));box.lastElementChild.querySelector('[data-c]').focus()};
   f.onsubmit=async e=>{e.preventDefault();const t=total();if(!t.ls.length){toast('Marca al menos un concepto');return}
     const cli=f.querySelector('#presuCli').value.trim(),yo=f.querySelector('#presuYo').value.trim(),notas=f.querySelector('#presuNotas').value.trim(),dias=Math.max(0,Math.round(num(f.querySelector('#presuDias').value)));
@@ -5622,7 +5763,7 @@ function openPresupuesto(opts){
     if(dias){const v=new Date(hoy.getTime()+dias*864e5);pdf.text(`Válido hasta: ${v.toLocaleDateString('es-ES')}`,R,y+5,{align:'right'})}
     y+=12;if(yo){pdf.setFontSize(9);pdf.splitTextToSize(yo,90).forEach(s=>{pdf.text(s,L,y);y+=4.5})}
     y+=3;pdf.setFontSize(10);if(cli){pdf.setFont('helvetica','bold');pdf.text('Cliente: ',L,y);pdf.setFont('helvetica','normal');pdf.text(cli,L+16,y);y+=6}
-    pdf.text(`Obra: ${r.name} · suelo ${n2(q.floor)} m² · paredes ${n2(q.walls)} m²${q.h?` · altura ${n2(q.h)} m`:''}${opts.rooms?` · ${opts.rooms} habitaciones`:''}`,L,y);y+=9;
+    pdf.text(opts.obra?`Obra: ${r.name} · ${opts.obra}`:`Obra: ${r.name} · suelo ${n2(q.floor)} m² · paredes ${n2(q.walls)} m²${q.h?` · altura ${n2(q.h)} m`:''}${opts.rooms?` · ${opts.rooms} habitaciones`:''}`,L,y);y+=9;
     const cols=[L,118,140,165,R];pdf.setFillColor(235,235,235);pdf.rect(L,y-5,R-L,7.5,'F');pdf.setFont('helvetica','bold');
     pdf.text('Concepto',cols[0]+2,y);pdf.text('Cantidad',cols[1]+12,y,{align:'right'});pdf.text('Precio',cols[3]-2,y,{align:'right'});pdf.text('Importe',cols[4]-2,y,{align:'right'});pdf.setFont('helvetica','normal');y+=8;
     for(const l of t.ls){const txt=pdf.splitTextToSize(l.c,cols[1]-cols[0]-6);if(y+txt.length*5>270){pdf.addPage();y=20}
@@ -5631,9 +5772,23 @@ function openPresupuesto(opts){
     y+=4;const tot=(k,v,b)=>{pdf.setFont('helvetica',b?'bold':'normal');pdf.setFontSize(b?12:10);pdf.text(k,150,y,{align:'right'});pdf.text(`${n2(v)} €`,R-2,y,{align:'right'});y+=b?8:6};
     tot('Base imponible',t.base);tot(`IVA ${String(t.iva).replace('.',',')} %`,t.ivaV);tot('TOTAL',t.tot,true);
     if(notas){y+=4;pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.text('Notas',L,y);y+=5;pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.splitTextToSize(notas,R-L).forEach(s=>{if(y>285){pdf.addPage();y=20}pdf.text(s,L,y);y+=4.5})}
-    pdf.setFontSize(8);pdf.setTextColor(140);pdf.text('Cantidades calculadas con MedLoM a partir del plano medido.',L,290);
+    /* conformidad del cliente: firma hecha con el dedo, nombre y fecha */
+    if(firma.signed()){if(y>238){pdf.addPage();y=20}y+=8;pdf.setDrawColor(180);pdf.rect(L,y,90,40);pdf.setFont('helvetica','bold');pdf.setFontSize(9);pdf.setTextColor(0);pdf.text('Conforme, el cliente',L+3,y+5);
+      pdf.addImage(firma.png(),'JPEG',L+3,y+7,84,28);pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.text(`${cli||''}${cli?' · ':''}${fecha} ${hoy.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}`,L+3,y+38);y+=44}
+    pdf.setFontSize(8);pdf.setTextColor(140);pdf.text(opts.pie||'Cantidades calculadas con MedLoM a partir del plano medido.',L,290);
     m.close(true);const safe=(r.name||'Plano').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,60);
     shareSheet(pdf.output('blob'),filePre('Presupuesto '+safe)+'.pdf',[])};
+}
+
+/* recuadro para firmar con el dedo, el ratón o el lápiz; png() devuelve la firma en JPEG con fondo blanco (pesa poco en el PDF) */
+function firmaPad(cv){
+  const g=cv.getContext('2d');let drawing=false,last=null,any=false;
+  g.lineWidth=5;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#111';
+  const pt=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*cv.width/b.width,y:(e.clientY-b.top)*cv.height/b.height}};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;last=pt(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}g.beginPath();g.arc(last.x,last.y,2.5,0,7);g.fillStyle='#111';g.fill();any=true});
+  cv.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();const p=pt(e);g.beginPath();g.moveTo(last.x,last.y);g.lineTo(p.x,p.y);g.stroke();last=p;any=true});
+  const end=()=>{drawing=false;last=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  return{signed:()=>any,clear(){g.clearRect(0,0,cv.width,cv.height);any=false},png:()=>{const o=document.createElement('canvas');o.width=cv.width/2;o.height=cv.height/2;const c=o.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,o.width,o.height);c.drawImage(cv,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.85)}};
 }
 /* ================= vivienda completa: varias habitaciones de un proyecto en un mismo plano =================
    Cada habitación se arrastra y se gira; al acercar una esquina a otra, encaja sola.
@@ -5687,7 +5842,7 @@ function renderHouse(){
   <section class="house-side"><table class="house-table"><thead><tr><th>Habitación</th><th>Suelo</th><th>Paredes</th><th>Perímetro</th></tr></thead><tbody>
     ${tot.map(({r,q})=>`<tr data-house-pick="${esc(r.id)}" class="${r.id===HOUSE.sel?'on':''}"><td>${esc(r.name)}${q.complete?'':' <span class="sub">(incompleta)</span>'}</td><td>${n2(q.floor)} m²</td><td>${q.h?n2(q.walls)+' m²':'<span class="sub">sin altura</span>'}</td><td>${n2(q.perim)} m</td></tr>`).join('')}
     </tbody><tfoot><tr><th>Total</th><th>${n2(sum.floor)} m²</th><th>${n2(sum.walls)} m²</th><th>${n2(sum.perim)} m</th></tr></tfoot></table>
-    <div class="col house-export"><button class="btn primary" data-house="pdf">Plano de la vivienda PDF</button><button class="btn ghost" data-house="dxf">Vivienda DXF (CAD)</button><button class="btn ghost" data-house="presu">Presupuesto de la vivienda</button><button class="btn ghost" data-house="new">+ Añadir habitación</button></div></section></div>`;
+    <div class="col house-export"><button class="btn primary" data-house="pdf">Plano de la vivienda PDF</button><button class="btn ghost" data-house="dxf">Vivienda DXF (CAD)</button><button class="btn ghost" data-house="presu">Presupuesto de la vivienda</button><button class="btn ghost" data-house="mat">Lista de material</button><button class="btn ghost" data-house="xlsx">Medidas en Excel</button><button class="btn ghost" data-house="new">+ Añadir habitación</button></div></section></div>`;
 }
 function houseSave(){const p=projById(HOUSE.id);if(!p)return;clearTimeout(houseSave.t);houseSave.t=setTimeout(async()=>{try{const n={...p,roomLayout:cleanRoomLayout(HOUSE.layout),updated:stamp(p.updated)};await put('projects',n);Object.assign(p,n);scheduleSync()}catch(e){toast('No se pudo guardar la colocación')}},400)}
 /* arrastrar: la habitación sigue al dedo; si una esquina queda cerca de otra, se pega a ella */
@@ -5731,6 +5886,8 @@ roomView.addEventListener('click',async e=>{
     else if(a==='edit'){const r=p.rooms.find(x=>x.id===HOUSE.sel);if(r)startRoomEditor(r,p.id)}
     else if(a==='new')newRoomForm(p.id);
     else if(a==='presu')openPresupuesto({name:p.name,q:sumQuantities(houseTotals(rooms).map(t=>t.q)),rooms:rooms.length});
+    else if(a==='mat')openMateriales({name:p.name,q:sumQuantities(houseTotals(rooms).map(t=>t.q)),rooms:rooms.length});
+    else if(a==='xlsx')await exportExcel(p.name,rooms);
     else if(a==='dxf'){const dxf=roomDxf(rooms.map(r=>({room:r,tf:HOUSE.layout[r.id]})));shareSheet(new Blob([Uint8Array.from(dxf,ch=>ch.charCodeAt(0)&255)],{type:'application/dxf'}),filePre(safeHouseName(p.name))+'.dxf',[])}
     else if(a==='pdf')await housePdf(p,rooms);
   }catch(err){toast(err.message||'No se pudo completar')}
@@ -5756,6 +5913,133 @@ async function housePdf(p,rooms){
       const s=RoomViews.plan(r,null,u,{},true),im=await roomSvgRaster(s),m=s.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/),rt=m?(+m[1])/(+m[2]):1000/660,w=Math.min(269,170*rt),h=w/rt;pdf.addImage(im,'PNG',(297-w)/2,26,w,h,undefined,'FAST')}
     busy.close(true);shareSheet(pdf.output('blob'),filePre(safeHouseName(p.name)+' - vivienda')+'.pdf',[]);
   }catch(e){busy.close(true);throw e}
+}
+/* ================= lista de material =================
+   Con las cantidades del plano (una habitación o la vivienda entera) calcula cuánta pintura, suelo, rodapié
+   y vinilo hay que comprar, en envases, cajas, piezas o rollos enteros, y lo que sobra.
+   Los rendimientos y tamaños se pueden cambiar y se recuerdan en este dispositivo. */
+const MAT_DEF={
+  pintura:{on:true,manos:2,rend:10,envase:15,techo:true},
+  suelo:{on:true,merma:10,caja:2.2},
+  rodapie:{on:true,merma:5,pieza:2.4},
+  vinilo:{on:false,merma:10,ancho:1.22,largo:50}
+};
+function matParams(){const m=SET.mat||{},o={};for(const k in MAT_DEF)o[k]={...MAT_DEF[k],...(m[k]||{})};return o}
+const matN=(v,d=2)=>(Math.round(v*10**d)/10**d).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:d});
+/* q = cantidades del plano (roomQuantities o sumQuantities); p = parámetros */
+function matCalc(q,p){
+  const out=[],up=(x,step)=>Math.ceil(x/step-1e-9);
+  if(p.pintura.on&&p.pintura.rend>0&&p.pintura.envase>0){
+    const m2=q.walls+(p.pintura.techo?q.floor:0),litros=m2*p.pintura.manos/p.pintura.rend,n=up(litros,p.pintura.envase);
+    out.push({k:'pintura',c:'Pintura',calc:`${matN(m2)} m²${p.pintura.techo?' (paredes y techo)':' (paredes)'} × ${matN(p.pintura.manos,0)} manos ÷ ${matN(p.pintura.rend)} m²/L`,need:litros,u:'L',buy:n,bu:`${n===1?'envase':'envases'} de ${matN(p.pintura.envase)} L`,left:n*p.pintura.envase-litros,lu:'L',presu:`Pintura (envase ${matN(p.pintura.envase)} L)`})}
+  if(p.suelo.on&&p.suelo.caja>0&&q.floor>0){
+    const need=q.floor*(1+p.suelo.merma/100),n=up(need,p.suelo.caja);
+    out.push({k:'suelo',c:'Suelo',calc:`${matN(q.floor)} m² + ${matN(p.suelo.merma,0)} % de cortes`,need,u:'m²',buy:n,bu:`${n===1?'caja':'cajas'} de ${matN(p.suelo.caja)} m²`,left:n*p.suelo.caja-need,lu:'m²',presu:`Suelo (caja ${matN(p.suelo.caja)} m²)`})}
+  if(p.rodapie.on&&p.rodapie.pieza>0&&q.skirting>0){
+    const need=q.skirting*(1+p.rodapie.merma/100),n=up(need,p.rodapie.pieza);
+    out.push({k:'rodapie',c:'Rodapié',calc:`${matN(q.skirting)} m sin puertas + ${matN(p.rodapie.merma,0)} % de cortes`,need,u:'m',buy:n,bu:`${n===1?'pieza':'piezas'} de ${matN(p.rodapie.pieza)} m`,left:n*p.rodapie.pieza-need,lu:'m',presu:`Rodapié (pieza ${matN(p.rodapie.pieza)} m)`})}
+  if(p.vinilo.on&&p.vinilo.ancho>0&&p.vinilo.largo>0&&q.walls>0){
+    const need=q.walls*(1+p.vinilo.merma/100),roll=p.vinilo.ancho*p.vinilo.largo,n=up(need,roll);
+    out.push({k:'vinilo',c:'Vinilo de pared',calc:`${matN(q.walls)} m² de paredes + ${matN(p.vinilo.merma,0)} % de empalmes`,need,u:'m²',buy:n,bu:`${n===1?'rollo':'rollos'} de ${matN(p.vinilo.ancho)} × ${matN(p.vinilo.largo,1)} m`,left:n*roll-need,lu:'m²',presu:`Vinilo (rollo ${matN(p.vinilo.ancho)} × ${matN(p.vinilo.largo,1)} m)`})}
+  return out;
+}
+/* opts = {name, q, rooms?} igual que el presupuesto; sin opts usa el plano abierto */
+function openMateriales(opts){
+  if(!opts){if(!ROOMUI.model)throw Error('Completa el contorno antes de sacar la lista de material');const rr=RoomPlan.clean(ROOMUI.model);opts={name:rr.name,q:roomQuantities(rr)}}
+  const q=opts.q,p=matParams();
+  const num=(sec,k,label,unit,step='any')=>`<label class="col"><span>${label}${unit?` <small class="sub">(${unit})</small>`:''}</span><input type="text" inputmode="decimal" data-sec="${sec}" data-k="${k}" value="${String(p[sec][k]).replace('.',',')}"></label>`;
+  const sw=(sec,label)=>`<label class="mat-on"><input type="checkbox" data-sec="${sec}" data-k="on" ${p[sec].on?'checked':''}><b>${label}</b></label>`;
+  const m=openModal(`<form class="sheet mat" autocomplete="off"><h2>Lista de material · ${esc(opts.name||'')}</h2>
+    <p class="note">Del plano: suelo ${matN(q.floor)} m² · paredes ${matN(q.walls)} m² (sin puertas ni ventanas) · rodapié ${matN(q.skirting)} m${opts.rooms?` · ${opts.rooms} habitaciones`:''}${q.h?'':' · <b>falta la altura</b>: sin ella no salen las paredes'}${q.complete?'':' · <b>el plano no está completo</b>'}.</p>
+    <div id="matTable" class="mat-table"></div>
+    <details class="mat-opts"><summary>Rendimientos y tamaños</summary>
+      <div class="mat-sec">${sw('pintura','Pintura')}<div class="field">${num('pintura','manos','Manos','')}${num('pintura','rend','Rendimiento','m²/L')}${num('pintura','envase','Envase','L')}</div><label class="mat-on"><input type="checkbox" data-sec="pintura" data-k="techo" ${p.pintura.techo?'checked':''}><span>Pintar también el techo</span></label></div>
+      <div class="mat-sec">${sw('suelo','Suelo')}<div class="field">${num('suelo','caja','Caja','m²')}${num('suelo','merma','Cortes','%')}</div></div>
+      <div class="mat-sec">${sw('rodapie','Rodapié')}<div class="field">${num('rodapie','pieza','Pieza','m')}${num('rodapie','merma','Cortes','%')}</div></div>
+      <div class="mat-sec">${sw('vinilo','Vinilo de pared')}<div class="field">${num('vinilo','ancho','Ancho del rollo','m')}${num('vinilo','largo','Largo del rollo','m')}${num('vinilo','merma','Empalmes','%')}</div></div>
+    </details>
+    <div class="row"><button type="button" class="btn ghost" data-c>Cerrar</button><button type="button" class="btn ghost" data-presu>Pasar al presupuesto</button><button class="btn primary" type="submit">Crear PDF</button></div></form>`);
+  const f=m.wrap.querySelector('form'),val=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)&&x>=0?x:0};
+  const read=()=>{f.querySelectorAll('[data-sec]').forEach(el=>{p[el.dataset.sec][el.dataset.k]=el.type==='checkbox'?el.checked:val(el.value)});SET.mat=JSON.parse(JSON.stringify(p));saveSettings();return matCalc(q,p)};
+  const draw=()=>{const ls=read();f.querySelector('#matTable').innerHTML=ls.length?`<table class="house-table"><thead><tr><th>Material</th><th>Hace falta</th><th>Comprar</th><th>Sobra</th></tr></thead><tbody>${ls.map(l=>`<tr><td><b>${esc(l.c)}</b><br><small class="sub">${esc(l.calc)}</small></td><td>${matN(l.need)} ${l.u}</td><td><b>${l.buy}</b> ${esc(l.bu)}</td><td>${matN(l.left)} ${l.lu}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Marca algún material en «Rendimientos y tamaños».</p>'};
+  f.addEventListener('input',draw);f.addEventListener('change',draw);draw();
+  f.querySelector('[data-c]').onclick=()=>m.close();
+  f.querySelector('[data-presu]').onclick=()=>{const ls=read();if(!ls.length){toast('No hay material que pasar');return}m.close(true);openPresupuesto({...opts,add:ls.map(l=>({c:l.presu,u:'ud',qty:l.buy}))})};
+  f.onsubmit=e=>{e.preventDefault();const ls=read();if(!ls.length){toast('Marca algún material');return}
+    if(!window.jspdf?.jsPDF){toast('No está disponible el exportador PDF');return}
+    const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),L=16,R=194;let y=20;
+    pdf.setFont('helvetica','bold');pdf.setFontSize(18);pdf.text('LISTA DE MATERIAL',L,y);pdf.setFontSize(10);pdf.setFont('helvetica','normal');pdf.text(new Date().toLocaleDateString('es-ES'),R,y,{align:'right'});y+=8;
+    pdf.text(`${opts.name||''} · suelo ${matN(q.floor)} m² · paredes ${matN(q.walls)} m² · rodapié ${matN(q.skirting)} m${opts.rooms?` · ${opts.rooms} habitaciones`:''}`,L,y);y+=10;
+    pdf.setFillColor(235,235,235);pdf.rect(L,y-5,R-L,7.5,'F');pdf.setFont('helvetica','bold');pdf.text('Material',L+2,y);pdf.text('Hace falta',112,y,{align:'right'});pdf.text('Comprar',116,y);pdf.text('Sobra',R-2,y,{align:'right'});pdf.setFont('helvetica','normal');y+=8;
+    for(const l of ls){pdf.setFont('helvetica','bold');pdf.text(l.c,L+2,y);pdf.setFont('helvetica','normal');pdf.text(`${matN(l.need)} ${l.u}`,112,y,{align:'right'});pdf.text(`${l.buy} ${l.bu}`,116,y);pdf.text(`${matN(l.left)} ${l.lu}`,R-2,y,{align:'right'});
+      y+=5;pdf.setFontSize(8);pdf.setTextColor(110);pdf.text(l.calc,L+2,y);pdf.setFontSize(10);pdf.setTextColor(0);y+=4;pdf.setDrawColor(220);pdf.line(L,y,R,y);y+=7}
+    pdf.setFontSize(8);pdf.setTextColor(140);pdf.text('Cantidades orientativas calculadas con MedLoM a partir del plano medido. Revisa los rendimientos del fabricante.',L,290);
+    m.close(true);shareSheet(pdf.output('blob'),filePre('Material '+(opts.name||'Plano').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,60))+'.pdf',[])};
+}
+/* ================= exportar a Excel =================
+   Un libro .xlsx con tres hojas: resumen por habitación, paredes y huecos (puertas, ventanas, enchufes…).
+   Números de verdad (no texto) para poder sumar y hacer fórmulas. Se genera con JSZip, sin conexión. */
+const xlEsc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+function xlCol(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+/* rows: primera fila = cabecera (negrita). Celdas número → número con 2 decimales; resto → texto. */
+function xlSheet(rows,widths){
+  const body=rows.map((row,r)=>`<row r="${r+1}">${row.map((v,c)=>{const ref=xlCol(c)+(r+1);
+    if(typeof v==='number'&&isFinite(v))return `<c r="${ref}" s="${r?2:1}"><v>${Math.round(v*1000)/1000}</v></c>`;
+    return v===''||v==null?'':`<c r="${ref}" t="inlineStr" s="${r?0:1}"><is><t xml:space="preserve">${xlEsc(v)}</t></is></c>`}).join('')}</row>`).join('');
+  const cols=widths?`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:'';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${body}</sheetData></worksheet>`;
+}
+async function xlBook(sheets){
+  if(!window.JSZip)throw Error('No está disponible el exportador de Excel');
+  const z=new JSZip(),n=sheets.length;
+  z.file('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+  z.file('_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  z.file('xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xlEsc(s.name.slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
+  z.file('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${n+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  z.file('xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8E8E8"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  sheets.forEach((s,i)=>z.file(`xl/worksheets/sheet${i+1}.xml`,xlSheet(s.rows,s.widths)));
+  return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});
+}
+const XL_TIPO={door:'Puerta',window:'Ventana',switch:'Interruptor',socket:'Enchufe'};
+/* rooms: habitaciones limpias (RoomPlan.clean); name: nombre del proyecto o del plano */
+async function exportExcel(name,rooms){
+  if(!rooms.length)throw Error('No hay habitaciones que exportar');
+  const m=v=>v>0?v/1000:'',res=[['Habitación','Suelo (m²)','Paredes sin huecos (m²)','Perímetro (m)','Rodapié (m)','Altura (m)','Paredes','Huecos','Completa']];
+  const walls=[['Habitación','Pared','Tipo','Longitud (m)','Altura (m)','Superficie (m²)','Huecos']],holes=[['Habitación','Pared','Elemento','Ancho (m)','Alto (m)','Desde el inicio (m)','Desde el suelo (m)','Superficie (m²)']];
+  const tot={floor:0,walls:0,perim:0,skirting:0};
+  for(const r of rooms){const q=roomQuantities(r),ws=[...r.walls].sort((a,b)=>RoomPlan.number(r,a.id)-RoomPlan.number(r,b.id));let nh=0;
+    for(const w of ws){const lab=RoomPlan.segmentLabel(r,w),hs=w.openings.filter(o=>o.type==='door'||o.type==='window').reduce((t,o)=>t+o.widthMm*o.heightMm,0);nh+=w.openings.length;
+      walls.push([r.name,lab,w.kind==='column'?'Columna / entrante':'Pared',m(w.lengthMm),m(r.heightMm),w.lengthMm>0&&r.heightMm>0?Math.max(0,(w.lengthMm*r.heightMm-hs)/1e6):'',w.openings.length]);
+      for(const o of w.openings)holes.push([r.name,lab,XL_TIPO[o.type]||o.type,m(o.widthMm),m(o.heightMm),o.offsetMm>=0?o.offsetMm/1000:'',o.sillMm>=0?o.sillMm/1000:'',o.widthMm*o.heightMm/1e6])}
+    res.push([r.name,q.floor,q.h?q.walls:'',q.perim,q.skirting,q.h||'',ws.length,nh,q.complete?'Sí':'No']);
+    tot.floor+=q.floor;tot.walls+=q.walls;tot.perim+=q.perim;tot.skirting+=q.skirting}
+  if(rooms.length>1)res.push(['TOTAL',tot.floor,tot.walls,tot.perim,tot.skirting,'','','','']);
+  const blob=await xlBook([{name:'Resumen',rows:res,widths:[26,12,22,14,13,11,9,9,10]},{name:'Paredes',rows:walls,widths:[22,22,18,13,11,15,8]},{name:'Huecos',rows:holes,widths:[22,22,13,11,11,18,17,15]}]);
+  shareSheet(blob,filePre('Medidas '+String(name||'Plano').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,60))+'.xlsx',[]);
+}
+/* ================= presupuesto desde las cotas de una foto =================
+   Para rotular una pared, un escaparate o una lona: suma las superficies medidas en la foto (rectángulos,
+   elipses y áreas) o, si solo hay cotas, multiplica el ancho mayor por el alto mayor. Abre el mismo presupuesto
+   que el plano, con firma del cliente incluida. */
+function photoQuantities(){
+  const areas=[],dims=[],n2=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{maximumFractionDigits:2});
+  for(const o of objs){
+    if(o.type==='rect'||o.type==='ellipse'){const S=shapeSize(o);if(S&&S.area>0)areas.push({m2:S.area/1e6,txt:`${o.type==='rect'?'rectángulo':'elipse'} ${n2(S.w/1000)} × ${n2(S.h/1000)} m`})}
+    else if(o.type==='poly'&&!o.open&&hasScale()&&o.pts&&o.pts.length>=3){const a=polyArea(o.pts.map(toReal))/1e6;if(a>0)areas.push({m2:a,txt:`área ${n2(a)} m²`})}
+    else if(o.type==='dim'&&o.a&&o.b){const n=parseNum(o.val),mm=isFinite(n)&&n>0?n*TOMM[o.unit||'mm']:(hasScale()?mmDist(o.a,o.b):NaN);if(mm>0)dims.push({m:mm/1000,hor:Math.abs(o.b.x-o.a.x)>=Math.abs(o.b.y-o.a.y)})}
+  }
+  if(areas.length){const t=areas.reduce((s,a)=>s+a.m2,0);return{m2:t,obra:`${areas.length===1?'superficie':areas.length+' superficies'}: ${areas.map(a=>a.txt).join('; ')}`.slice(0,150)}}
+  const H=dims.filter(d=>d.hor).map(d=>d.m),V=dims.filter(d=>!d.hor).map(d=>d.m);
+  if(H.length&&V.length){const w=Math.max(...H),h=Math.max(...V);return{m2:w*h,obra:`ancho ${n2(w)} m × alto ${n2(h)} m (cotas mayores de la foto)`}}
+  return null;
+}
+function photoPresupuesto(){
+  if(!rec)return;const pq=photoQuantities();
+  if(!pq){toast('Mide en la foto un rectángulo o área, o el ancho y el alto con dos cotas');return}
+  const q={floor:0,walls:0,perim:0,skirting:0,h:0,complete:true},m2=+pq.m2.toFixed(2),name=rec.name||'Foto';
+  openPresupuesto({name,q,obra:pq.obra,info:`De la foto: ${pq.obra} · ${m2.toLocaleString('es-ES')} m² en total. Cambia o añade conceptos si hace falta.`,
+    lines:[{c:'Rotulación / vinilo impreso',u:'m²',qty:m2},{c:'Colocación',u:'m²',qty:m2},{c:'Diseño y preparación de archivos',u:'ud',qty:1}],
+    pie:'Cantidades calculadas con MedLoM a partir de las cotas de la foto.'});
 }
 /* ================= start ================= */
 (async()=>{

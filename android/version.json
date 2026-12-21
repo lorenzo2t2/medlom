@@ -1,10 +1,14 @@
 {
- "versionCode": 145,
- "versionName": "0.61.0",
+ "versionCode": 146,
+ "versionName": "0.62.0",
  "apk": "MedLoM.apk",
- "size": 39812826,
- "sha256": "a3dfcba81bb15b23539939eb23e61928325f62dd31141c9700a917c2ec8e720f",
+ "size": 39825539,
+ "sha256": "4953000fa851e88030ce5180eff7eb0a7177c51f70f488e7f40725eb7fb4e0c8",
  "notes": [
-  "Vivienda completa: junta las habitaciones de un proyecto en un mismo plano (arrastrar, girar y encajar por las esquinas), suma suelo, paredes y perímetro, y exporta el plano de la vivienda en PDF y DXF y su presupuesto."
+  "Voz manos libres en el plano: escucha sin parar, entiende órdenes (pared 3 dos cuarenta, siguiente, altura dos cincuenta, puerta ochenta por dos diez, ventana, enchufe, deshacer, repite, guardar, terminar) y contesta en voz alta.",
+  "Lista de material: pintura, suelo, rodapié y vinilo en envases, cajas, piezas o rollos, con lo que sobra; PDF y pasar al presupuesto.",
+  "Firma del cliente con el dedo en el presupuesto.",
+  "Exportar a Excel (resumen, paredes y huecos) de una habitación o de la vivienda.",
+  "Presupuesto con las medidas de una foto (Más › Presupuesto)."
  ]
 }
