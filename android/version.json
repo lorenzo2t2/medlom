@@ -1,10 +1,10 @@
 {
- "versionCode": 150,
- "versionName": "0.64.1",
+ "versionCode": 151,
+ "versionName": "0.64.2",
  "apk": "MedLoM.apk",
- "size": 39827634,
- "sha256": "a44077416226951f39181e96363dc07461d1ab5de81fa1561580677655a2e1ed",
+ "size": 39827698,
+ "sha256": "e472641dd271ef87f25273a3e6794b5e4a4238f170ff78489c50ca58800b247e",
  "notes": [
-  "Voz: los decimales con cero delante ya se entienden bien. «3 coma 05», «tres coma cero cinco», «3:05» o «3 05» apuntan 3,05 m (antes salía otra medida)."
+  "Fuera el «+» de las pantallas vacías (Plano, Fotos, Proyectos, Rotulación y Vivienda): parecía un botón y no hacía nada. En todas las interfaces y temas."
  ]
 }

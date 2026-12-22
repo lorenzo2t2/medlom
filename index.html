@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.64.1";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.64.2";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -956,6 +956,8 @@ button.rot-job-card{padding:0;text-align:left;font:inherit;color:var(--fg);backg
 :root[data-look="if-prisma"] :is(#rooms .room-view-tabs button,#roomStripMeasures [data-room-select])[aria-pressed=true]{background:#000;color:#fff;border:2px solid #000}
 :root[data-look^="if-"] #roomStripMeasures [data-room-select] *{color:inherit}
 .known-objs{margin:4px 0 10px}.known-objs .btn{min-height:36px;padding:6px 10px;font-size:13px}
+/* el «+» de las pantallas vacías parecía un botón y no hacía nada: fuera en todas */
+:root .empty::before{content:none !important;display:none !important}
 </style>
 
 <div class="app">
