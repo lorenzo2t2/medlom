@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.64.0";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.64.1";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4319,12 +4319,12 @@ const VOZ_N={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:
 const VOZ_U={metro:'m',metros:'m',m:'m',centimetro:'cm',centimetros:'cm',cm:'cm',milimetro:'mm',milimetros:'mm',mm:'mm',pulgada:'in',pulgadas:'in'};
 /* texto dictado → metros (o null). Sin unidad: con decimales y menos de 30 son metros; si no, la unidad de Ajustes. */
 function vozMedida(t){
-  t=String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/(\d)\s*[.,']\s*(\d)/g,'$1,$2').replace(/(\d)([a-z])/g,'$1 $2');
+  t=String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/(\d)\s*[.,':]\s*(\d)/g,'$1,$2').replace(/(\d)([a-z])/g,'$1 $2');
   const w=t.split(/[^a-z0-9,]+/).filter(Boolean);
   const parts=[];let cur=null,unit=null,unit2=null,dec=false;
-  const push=()=>{if(cur!=null)parts.push({v:cur,dec});cur=null;dec=false};
+  let raw='';const push=()=>{if(cur!=null)parts.push({v:cur,dec,raw:raw||String(cur)});cur=null;dec=false;raw=''};
   for(const x of w){
-    if(/^\d+(,\d+)?$/.test(x)){if(cur!=null&&!dec)push();cur=parseFloat(x.replace(',','.'));if(x.includes(','))dec=true;continue}
+    if(/^\d+(,\d+)?$/.test(x)){if(cur!=null)push();cur=parseFloat(x.replace(',','.'));raw=x;if(x.includes(','))dec=true;continue}
     if(x in VOZ_N){const n=VOZ_N[x];if(cur==null)cur=n;else if(n===1000)cur*=1000;else if((n<10&&cur%10===0&&cur>=20)||(n<100&&cur%100===0&&cur>=100)||(n<1000&&cur%1000===0&&cur>=1000))cur+=n;else if(n>=100&&cur<10)cur*=n;else{push();cur=n}continue}
     if(x==='y')continue;
     if(x==='coma'||x==='punto'||x==='con'){push();parts.push({sep:true});continue}
@@ -4335,10 +4335,11 @@ function vozMedida(t){
   const nums=parts.filter(p=>'v'in p);if(!nums.length)return null;
   let v,u=unit;
   const iSep=parts.findIndex(p=>p.sep),iUnit=parts.findIndex(p=>p.unit);
-  if(iSep>0&&nums.length>=2){const a=nums[0].v,b=nums[1];const bs=String(Math.round(b.v));v=a+(+('0.'+bs))}/* «tres coma veinte» = 3,20 */
+  if(iSep>0&&nums.length>=2&&parts.indexOf(nums[0])<iSep&&parts.indexOf(nums[1])>iSep){/* «tres coma veinte» = 3,20; «3 coma 05» y «tres coma cero cinco» = 3,05 */
+    const a=nums[0].v;let ds='';for(let i=iSep+1;i<parts.length&&!parts[i].unit&&!parts[i].sep;i++)if('v'in parts[i])ds+=String(parts[i].raw).replace(/\D/g,'');v=a+(ds?+('0.'+ds):0)}
   else if(nums.length>=2&&iUnit>0&&parts.indexOf(nums[0])<iUnit&&parts.indexOf(nums[1])>iUnit){/* «2 metros 35» = 2,35 m; «1 metro 5» = 1,05 m */
     const a=nums[0].v,b=nums[1].v;if(unit==='m'){v=a+(b<10&&!unit2?b/100:b/(unit2==='mm'?1000:100));u='m'}else v=a+b/10}
-  else if(nums.length>=2&&iUnit<0&&nums[0].v<10&&!nums[0].dec&&nums[1].v>=10&&nums[1].v<100){v=nums[0].v+nums[1].v/100;u='m'}/* «tres veinte» = 3,20 m */
+  else if(nums.length>=2&&iUnit<0&&nums[0].v<10&&!nums[0].dec&&(nums[1].v>=10&&nums[1].v<100||/^0\d$/.test(nums[1].raw))){v=nums[0].v+nums[1].v/100;u='m'}/* «tres veinte» = 3,20 m; «3 05» = 3,05 m */
   else v=nums[0].v;
   if(parts.some(p=>p.half))v+=u==='m'?0.5:0.5;
   if(!u){const hasDec=nums[0].dec||iSep>0;u=hasDec&&v<30?'m':(SET.unit||'cm')}

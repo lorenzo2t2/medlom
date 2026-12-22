@@ -1,15 +1,10 @@
 {
- "versionCode": 149,
- "versionName": "0.64.0",
+ "versionCode": 150,
+ "versionName": "0.64.1",
  "apk": "MedLoM.apk",
- "size": 39827504,
- "sha256": "cc85dd2efb50dcdf486d41752f5baac8e905c862b52f253e3e87575be587cd4e",
+ "size": 39827634,
+ "sha256": "a44077416226951f39181e96363dc07461d1ab5de81fa1561580677655a2e1ed",
  "notes": [
-  "Botones iguales en toda la app: todos con la misma forma de esquinas (la que elijas en Ajustes › Apariencia) y con relieve, como si fueran de verdad. Vale para las 5 interfaces y todos los temas, Rotulación incluida. Se puede quitar en «Botones con relieve».",
-  "Vivienda completa también en Clásica (pestaña Más), Espectro, Espectro Mando y Prisma Rueda.",
-  "Mockup: «Ajustar a la perspectiva». Lleva las 4 esquinas del diseño a la zona del vehículo en la foto y el diseño se inclina con ella.",
-  "Mockup: «Tamaño real». Guarda el diseño en SVG con su medida real en milímetros, para la plotter o la impresora. Si el diseño era SVG sigue siendo vectorial.",
-  "Plano de perspectiva: botones de objetos conocidos (folio A4, hoja A3, tarjeta, puertas de 82,5 y 72,5, azulejo 30 × 60) que rellenan las medidas. Con el folio y el A3 se buscan solas sus esquinas en la foto.",
-  "Rotulación: el folio A4 y la tarjeta se pueden usar como pieza conocida para la escala."
+  "Voz: los decimales con cero delante ya se entienden bien. «3 coma 05», «tres coma cero cinco», «3:05» o «3 05» apuntan 3,05 m (antes salía otra medida)."
  ]
 }
