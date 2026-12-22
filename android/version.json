@@ -1,13 +1,15 @@
 {
- "versionCode": 148,
- "versionName": "0.63.0",
+ "versionCode": 149,
+ "versionName": "0.64.0",
  "apk": "MedLoM.apk",
- "size": 39822025,
- "sha256": "b0a9202576fb6d4312505d11a4d31d39eac7c71e5587d3b8eb9f987598cedccc",
+ "size": 39827504,
+ "sha256": "cc85dd2efb50dcdf486d41752f5baac8e905c862b52f253e3e87575be587cd4e",
  "notes": [
-  "Inicio de Prisma con las tareas de siempre: Medir foto, Rotulación, Plano y Vivienda completa.",
-  "Vivienda completa desde el inicio: abre la vivienda directamente o te deja elegir.",
-  "Fuera los presupuestos: ya no hay presupuesto PDF (plano, vivienda ni foto), firma del cliente ni «Pasar al presupuesto» en la lista de material.",
-  "Prisma: los títulos ya no tapan la flecha en pantallas anchas."
+  "Botones iguales en toda la app: todos con la misma forma de esquinas (la que elijas en Ajustes › Apariencia) y con relieve, como si fueran de verdad. Vale para las 5 interfaces y todos los temas, Rotulación incluida. Se puede quitar en «Botones con relieve».",
+  "Vivienda completa también en Clásica (pestaña Más), Espectro, Espectro Mando y Prisma Rueda.",
+  "Mockup: «Ajustar a la perspectiva». Lleva las 4 esquinas del diseño a la zona del vehículo en la foto y el diseño se inclina con ella.",
+  "Mockup: «Tamaño real». Guarda el diseño en SVG con su medida real en milímetros, para la plotter o la impresora. Si el diseño era SVG sigue siendo vectorial.",
+  "Plano de perspectiva: botones de objetos conocidos (folio A4, hoja A3, tarjeta, puertas de 82,5 y 72,5, azulejo 30 × 60) que rellenan las medidas. Con el folio y el A3 se buscan solas sus esquinas en la foto.",
+  "Rotulación: el folio A4 y la tarjeta se pueden usar como pieza conocida para la escala."
  ]
 }

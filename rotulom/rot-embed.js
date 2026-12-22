@@ -673,7 +673,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   $('pagerPrev').onclick=()=>pager.dataset.mode==='docs'?docStep(-1):turn(-1);$('pagerNext').onclick=()=>pager.dataset.mode==='docs'?docStep(1):turn(1);$('pagerSel').onchange=()=>{if(pager.dataset.mode==='docs'){activate(Number($('pagerSel').value));return;}const d=current();if(d?.kind==='pdf')turn(Number($('pagerSel').value)-d.page);};
   const vbar=document.createElement('div');vbar.id='pageVehicle';vbar.hidden=true;vbar.innerHTML='<label>Vehículo de esta página<input id="pageVehicleInput" list="pageVehicleList" autocomplete="off" placeholder="Escribe marca y modelo y elige de la lista"></label><datalist id="pageVehicleList"></datalist><small id="pageVehicleStatus" role="status"></small><div id="pageCandidates"></div>';const setup=document.createElement('div');setup.id='docSetup';setup.innerHTML='<button type="button" id="docSetupBtn" aria-expanded="false" aria-controls="docSetupBody"></button><div id="docSetupBody" hidden><button type="button" class="button button-primary" id="docSetupDone">Hecho</button></div>';docBar.append(setup);const setSetup=on=>{$('docSetupBody').hidden=!on;$('docSetupBtn').setAttribute('aria-expanded',String(on));};$('docSetupBtn').onclick=()=>setSetup($('docSetupBody').hidden);$('docSetupDone').onclick=()=>setSetup(false);$('docSetupBody').prepend(vbar);
   $('pageVehicleInput').onchange=()=>{const d=current();if(!d)return;const val=$('pageVehicleInput').value.trim().toLowerCase();if(!val){d.vehicle='';$('designVehicle').value='';applyAuto();return;}const v=state.vehicles.find(x=>vlabel(x).toLowerCase()===val);if(!v){tell('Elige un vehículo de la lista que aparece al escribir.');return;}$('vehicleFind').value='';d.vehicle=v.id;d.lengthChoice='';updateVehicleOptions();$('designVehicle').value=v.id;renderLengthChoices();applyAuto();window.rotulomUpdatePager();};
-  const PARTS=[['Matrícula española: ancho',52],['Matrícula española: alto',11],['Rueda de turismo: diámetro total',65],['Rueda de furgoneta: diámetro total',72],['Rueda de camión o furgón grande: diámetro total',100],['Retrovisor o ventanilla: la mido yo',0]];
+  const PARTS=[['Matrícula española: ancho',52],['Matrícula española: alto',11],['Rueda de turismo: diámetro total',65],['Rueda de furgoneta: diámetro total',72],['Rueda de camión o furgón grande: diámetro total',100],['Folio A4 pegado en el vehículo: lado largo',29.7],['Folio A4 pegado en el vehículo: lado corto',21],['Tarjeta (de crédito, DNI): lado largo',8.56],['Retrovisor o ventanilla: la mido yo',0]];
   const part=document.createElement('div');part.id='partRef';part.hidden=true;part.innerHTML='<h3 id="partRefTitle">Medir con una pieza del vehículo</h3><p id="partRefHint"></p><div class="wheel-auto"><label>Estimación automática: tamaño de rueda<select id="wheelType"><option value="65">Turismo (65 cm)</option><option value="72" selected>Furgoneta / furgón con caja (72 cm)</option><option value="100">Camión grande (100 cm)</option></select></label><button type="button" class="button button-secondary" id="wheelAuto">Estimar con las ruedas de la foto</button></div><label>Pieza conocida<select id="partRefSel"><option value="">Elige una pieza…</option>'+PARTS.map((q,i)=>'<option value="'+i+'">'+q[0]+(q[1]?' · '+q[1]+' cm':'')+'</option>').join('')+'</select></label><label id="partRefViewBox" hidden>En qué vista<select id="partRefView"></select></label><label>Medida real (cm)<input id="partRefCm" type="number" min="0.1" step="0.1" placeholder="Ej. 72"></label><button type="button" class="button button-secondary" id="partRefGo">Marcar los dos extremos en la foto</button><small>Sirve cuando el vehículo no está en el catálogo (furgón con caja, camión…). Las ruedas varían de un modelo a otro: la medida será orientativa. Si conoces la medida real de una pieza (una puerta, la ventanilla), escríbela.</small>';
   $('docSetupDone').before(part);
   $('wheelAuto').onclick=()=>{const d=current();if(!d||isArt(d))return;d.wheelCm=Number($('wheelType').value)||72;d.manual=false;if(!d.sheetRefs?.length){d.knownCm=0;d.points=[];}const ok=estimateDoc(d,true);draw();tell(ok?'Escala estimada con las ruedas (círculos rosas). Si no coinciden con los neumáticos o el tamaño de rueda no es el de este vehículo, el resultado no vale: cambia el tipo de rueda o usa una pieza conocida.':'No he encontrado las dos ruedas. Usa una pieza conocida (matrícula, rueda…) y márcala a mano.');};
@@ -707,7 +707,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   function refreshMaterials(){materials=JSON.parse(localStorage.getItem('rotulom-materials')||'[]');materialLibrary();}
   async function jobThumbnail(){const d=current();if(!d)return null;const image=document.createElement('canvas'),scale=Math.min(360/d.image.width,280/d.image.height,1);image.width=Math.max(1,Math.round(d.image.width*scale));image.height=Math.max(1,Math.round(d.image.height*scale));const g=image.getContext('2d');g.drawImage(d.image,0,0,image.width,image.height);g.strokeStyle='#27b778';g.lineWidth=2;for(const z of d.zones)g.strokeRect(z.x*scale,z.y*scale,z.w*scale,z.h*scale);return new Promise(resolve=>image.toBlob(resolve,'image/jpeg',.85));}
   function jobSummary(){const c=cost(),v=sourceVehicle();return{documents:state.docs.length,vehicle:v?v.make+' '+v.model:'',area:c.area||0,material:c.material?.name||'',price:c.ready?c.value:null};}
-  window.rotulomSession={export:exportSession,import:importSession,refreshMaterials,thumbnail:jobThumbnail,summary:jobSummary,pdfEngine:loadPdfEngine,currentBase:()=>{const d=current();return d?{image:d.image,name:d.name,template:!!d.templatePlane&&!d.pdf,doc:d}:null;}};
+  window.rotulomSession={measure:(d,z)=>{try{return measured(d,z)}catch(e){return null}},export:exportSession,import:importSession,refreshMaterials,thumbnail:jobThumbnail,summary:jobSummary,pdfEngine:loadPdfEngine,currentBase:()=>{const d=current();return d?{image:d.image,name:d.name,template:!!d.templatePlane&&!d.pdf,doc:d}:null;}};
   window.rotulomSimpleCalculation={getTotals:total,getCost:cost};
 })();
 
@@ -721,13 +721,13 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
  if(!S||!$('clearZones'))return;
  const COLS=8,ROWS=5,MAX_LAYERS=6;
  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
- const state={base:null,outside:null,layers:[],sel:-1,curve:false,clip:true,guides:true,pointers:new Map(),drag:null,fit:1,busy:false,protectMode:false,erase:false,tool:'brush',tol:40,px:null,outPx:null,brush:2.5,protect:null,hasProtect:false,doc:null,token:0,saveTimer:0};
+ const state={persp:false,base:null,outside:null,layers:[],sel:-1,curve:false,clip:true,guides:true,pointers:new Map(),drag:null,fit:1,busy:false,protectMode:false,erase:false,tool:'brush',tol:40,px:null,outPx:null,brush:2.5,protect:null,hasProtect:false,doc:null,token:0,saveTimer:0};
  let ov,cv,g,raf=0;
 
  /* ---------- ventana del mockup ---------- */
  function build(){
   ov=document.createElement('div');ov.id='mockupOverlay';ov.className='mockup-overlay';ov.hidden=true;ov.tabIndex=-1;
-  ov.innerHTML='<div class="mockup-bar"><button type="button" class="tool-button" id="mkClose">← Volver</button><b>Mockup con diseño</b><button type="button" class="tool-button" id="mkPdf">PDF</button><button type="button" class="button button-primary" id="mkSave">Guardar imagen</button></div>'+
+  ov.innerHTML='<div class="mockup-bar"><button type="button" class="tool-button" id="mkClose">← Volver</button><b>Mockup con diseño</b><button type="button" class="tool-button" id="mkPdf">PDF</button><button type="button" class="tool-button" id="mkReal1" title="Guarda el diseño elegido a su tamaño real, para la plotter o la impresora">📐 Tamaño real</button><button type="button" class="button button-primary" id="mkSave">Guardar imagen</button></div>'+
    '<div class="mockup-stage" id="mkStage"><canvas id="mkCanvas" aria-label="Vehículo con el diseño colocado"></canvas><p id="mkHint" class="mockup-hint">Pulsa «＋ Añadir diseño» y elige un PDF, un SVG o una imagen.</p></div>'+
    '<div class="mockup-panel">'+
     '<div class="mockup-row"><label class="button button-secondary" for="mkFile">＋ Añadir diseño<input id="mkFile" type="file" accept="application/pdf,.pdf,image/svg+xml,.svg,image/png,image/jpeg,image/webp" hidden></label>'+
@@ -739,6 +739,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
      '<label>Sombras del vehículo<input id="mkReal" type="range" min="0" max="100" step="1" value="100"><output id="mkRealV"></output></label>'+
     '</div>'+
     '<div class="mockup-row mockup-toggles">'+
+     '<button type="button" class="tool-button" id="mkPersp" aria-pressed="false">⬚ Ajustar a la perspectiva</button>'+
      '<button type="button" class="tool-button" id="mkCurve" aria-pressed="false">〰 Curvar para adaptar</button>'+
      '<button type="button" class="tool-button" id="mkFlat">Quitar curvas</button>'+
      '<button type="button" class="tool-button" id="mkClip" aria-pressed="true">✂ Recortar fuera del vehículo</button>'+
@@ -754,7 +755,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
     '<p class="mockup-help" id="mkHelp">Arrastra el diseño para moverlo. Con dos dedos lo agrandas y lo giras. Con «Curvar» arrastra los puntos para adaptarlo a la curva de la carrocería.</p>'+
    '</div>';
   document.body.append(ov);cv=$('mkCanvas');g=cv.getContext('2d');
-  $('mkClose').onclick=close;$('mkSave').onclick=save;$('mkPdf').onclick=savePdf;$('mkDel').onclick=removeLayer;
+  $('mkClose').onclick=close;$('mkSave').onclick=save;$('mkPdf').onclick=savePdf;$('mkReal1').onclick=()=>saveRealSize().catch(err=>alert('No se pudo guardar: '+(err.message||err)));$('mkDel').onclick=removeLayer;
   $('mkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await addFile(f);};
   $('mkLayers').onchange=e=>{state.sel=Number(e.target.value);sync();draw();};
   const bind=(id,fn)=>$(id).addEventListener('input',()=>{const L=cur();if(!L)return;fn(L,Number($(id).value));sync(true);draw();touch();});
@@ -763,7 +764,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   bind('mkOp',(L,v)=>{L.op=v/100;});
   bind('mkReal',(L,v)=>{L.real=v/100;});
   const toggle=(id,key,after)=>{$(id).onclick=()=>{state[key]=!state[key];$(id).setAttribute('aria-pressed',String(state[key]));after&&after();sync();draw();};};
-  toggle('mkCurve','curve');toggle('mkClip','clip',touch);toggle('mkGuides','guides');toggle('mkProtect','protectMode');toggle('mkErase','erase');
+  toggle('mkCurve','curve',()=>{if(state.curve)state.persp=false;});toggle('mkPersp','persp',()=>{if(state.persp)state.curve=false;});toggle('mkClip','clip',touch);toggle('mkGuides','guides');toggle('mkProtect','protectMode');toggle('mkErase','erase');
   $('mkWand').onclick=()=>{state.tool=state.tool==='wand'?'brush':'wand';sync();};
   $('mkTol').addEventListener('input',()=>{state.tol=Number($('mkTol').value);});
   $('mkAuto').onclick=()=>{$('mkAuto').disabled=true;setTimeout(()=>{try{autoDetect();}catch(err){alert('No se pudo detectar: '+(err.message||err));}$('mkAuto').disabled=false;},30);};
@@ -812,7 +813,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   return{canvas:trim(c),pages:doc.numPages};
  }
  async function rasterSvg(file){
-  let text=await file.text();
+  let text=await file.text();const original=text;
   if(text.length>12*1024*1024)throw Error('El SVG es demasiado grande');
   const root=/<svg\b[^>]*>/i.exec(text);if(!root)throw Error('El SVG no es válido');
   const tag=root[0],vb=/viewBox\s*=\s*["']\s*([-\d.eE]+)[\s,]+([-\d.eE]+)[\s,]+([-\d.eE]+)[\s,]+([-\d.eE]+)/i.exec(tag);
@@ -824,7 +825,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   const url=URL.createObjectURL(new Blob([text],{type:'image/svg+xml'}));
   try{
    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('No se pudo leer el SVG'));i.src=url;});
-   const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0,W,H);return{canvas:trim(c)};
+   const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0,W,H);return{canvas:trim(c),svg:original.length<=5*1024*1024?original:null};
   }finally{URL.revokeObjectURL(url);}
  }
  async function rasterImage(file){
@@ -849,7 +850,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
    const src=r.canvas,aspect=src.height/src.width,B=state.base;
    let w=B.w*.42;if(w*aspect>B.h*.7)w=B.h*.7/aspect;
    const L={name,src,view:src,w,h:w*aspect,cx:B.w/2,cy:B.h/2,rot:0,op:1,real:1,noWhite:false,off:new Float32Array(2*(COLS+1)*(ROWS+1))};
-   L.blob=await new Promise(res=>src.toBlob(res,'image/png'));
+   L.blob=await new Promise(res=>src.toBlob(res,'image/png'));if(r.svg)L.svg=r.svg;
    state.layers.push(L);state.sel=state.layers.length-1;hint.hidden=true;sync();draw();touch();
    if(r.pages>1)alert('El PDF tiene '+r.pages+' páginas; se ha usado la primera.');
   }catch(err){hint.textContent=err.message||'No se pudo abrir el diseño';alert('No se pudo abrir el diseño: '+(err.message||err));}
@@ -867,6 +868,22 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   return pts;
  }
  const curved=L=>L.off.some(v=>v!==0);
+ /* perspectiva: las 4 esquinas se colocan sobre el vehículo y la malla entera sigue esa homografía */
+ const CORNERS=[0,COLS,ROWS*(COLS+1)+COLS,ROWS*(COLS+1)];
+ function squareToQuad(q){
+  const [p0,p1,p2,p3]=q,dx1=p1.x-p2.x,dx2=p3.x-p2.x,dy1=p1.y-p2.y,dy2=p3.y-p2.y,sx=p0.x-p1.x+p2.x-p3.x,sy=p0.y-p1.y+p2.y-p3.y;
+  let g=0,h=0;const den=dx1*dy2-dx2*dy1;
+  if(Math.abs(den)>1e-9&&(Math.abs(sx)>1e-9||Math.abs(sy)>1e-9)){g=(sx*dy2-dx2*sy)/den;h=(dx1*sy-sx*dy1)/den;}
+  const a=p1.x-p0.x+g*p1.x,b=p3.x-p0.x+h*p3.x,c=p0.x,d=p1.y-p0.y+g*p1.y,e=p3.y-p0.y+h*p3.y,f=p0.y;
+  return(u,v)=>{const w=g*u+h*v+1;return{x:(a*u+b*v+c)/w,y:(d*u+e*v+f)/w};};
+ }
+ function applyPerspective(L,q){
+  const H=squareToQuad(q),c=Math.cos(L.rot),s=Math.sin(L.rot);
+  for(let j=0;j<=ROWS;j++)for(let i=0;i<=COLS;i++){
+   const x=(i/COLS-.5)*L.w,y=(j/ROWS-.5)*L.h,k=(j*(COLS+1)+i)*2,t=H(i/COLS,j/ROWS);
+   L.off[k]=t.x-(L.cx+x*c-y*s);L.off[k+1]=t.y-(L.cy+x*s+y*c);
+  }
+ }
  function tri(ctx,img,s0,s1,s2,d0,d1,d2){
   const sx1=s1.x-s0.x,sy1=s1.y-s0.y,sx2=s2.x-s0.x,sy2=s2.y-s0.y,det=sx1*sy2-sx2*sy1;if(!det)return;
   const ux1=d1.x-d0.x,vy1=d1.y-d0.y,ux2=d2.x-d0.x,vy2=d2.y-d0.y;
@@ -910,8 +927,14 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   ctx.save();ctx.lineWidth=2*k;ctx.strokeStyle='#208cba';ctx.fillStyle='#fff';
   const c=Math.cos(L.rot),s=Math.sin(L.rot),corner=(sx,sy)=>({x:L.cx+sx*L.w/2*c-sy*L.h/2*s,y:L.cy+sx*L.w/2*s+sy*L.h/2*c});
   const q=[corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1)];
-  ctx.setLineDash([7*k,5*k]);ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke();ctx.setLineDash([]);
-  if(state.curve){
+  if(!curved(L)){ctx.setLineDash([7*k,5*k]);ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke();ctx.setLineDash([]);}
+  if(state.persp){
+   const P=gridPoints(L);ctx.strokeStyle='rgba(32,140,186,.45)';ctx.lineWidth=1.2*k;
+   for(let j=0;j<=ROWS;j++){ctx.beginPath();for(let i=0;i<=COLS;i++){const p=P[j*(COLS+1)+i];i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);}ctx.stroke();}
+   for(let i=0;i<=COLS;i++){ctx.beginPath();for(let j=0;j<=ROWS;j++){const p=P[j*(COLS+1)+i];j?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);}ctx.stroke();}
+   ctx.strokeStyle='#e8a317';ctx.lineWidth=2.4*k;ctx.fillStyle='#fff';
+   for(const i of CORNERS){const p=P[i];ctx.beginPath();ctx.arc(p.x,p.y,11*k,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,3*k,0,7);ctx.fillStyle='#e8a317';ctx.fill();ctx.fillStyle='#fff';}
+  }else if(state.curve){
    const P=gridPoints(L);ctx.strokeStyle='rgba(32,140,186,.65)';ctx.lineWidth=1.4*k;
    for(let j=0;j<=ROWS;j++){ctx.beginPath();for(let i=0;i<=COLS;i++){const p=P[j*(COLS+1)+i];i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);}ctx.stroke();}
    for(let i=0;i<=COLS;i++){ctx.beginPath();for(let j=0;j<=ROWS;j++){const p=P[j*(COLS+1)+i];j?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);}ctx.stroke();}
@@ -941,8 +964,8 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   if(!slidersOnly){
    $('mkLayers').innerHTML=state.layers.map((l,i)=>'<option value="'+i+'"'+(i===state.sel?' selected':'')+'>'+(i+1)+'. '+String(l.name).replace(/[<>&"]/g,'').slice(0,28)+'</option>').join('')||'<option value="-1">Sin diseños</option>';
   }
-  for(const id of ['mkSize','mkRot','mkOp','mkReal','mkDel','mkFlat','mkWhite','mkLayers'])$(id).disabled=!L&&id!=='mkLayers';
-  $('mkCurve').setAttribute('aria-pressed',String(state.curve));$('mkClip').setAttribute('aria-pressed',String(state.clip));$('mkGuides').setAttribute('aria-pressed',String(state.guides));
+  for(const id of ['mkSize','mkRot','mkOp','mkReal','mkDel','mkFlat','mkWhite','mkLayers','mkReal1'])$(id).disabled=!L&&id!=='mkLayers';
+  $('mkCurve').setAttribute('aria-pressed',String(state.curve));$('mkPersp').setAttribute('aria-pressed',String(!!state.persp));$('mkClip').setAttribute('aria-pressed',String(state.clip));$('mkGuides').setAttribute('aria-pressed',String(state.guides));
   $('mkClip').hidden=!state.outside;$('mkWhite').setAttribute('aria-pressed',String(!!L?.noWhite));
   if(L){
    $('mkSize').value=String(clamp(L.w/B.w*100,3,200));$('mkRot').value=String(Math.round(L.rot*1800/Math.PI)/10);$('mkOp').value=String(Math.round(L.op*100));$('mkReal').value=String(Math.round(L.real*100));
@@ -952,7 +975,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   $('mkWand').setAttribute('aria-pressed',String(state.tool==='wand'));
   $('mkProtect').setAttribute('aria-pressed',String(state.protectMode));$('mkErase').setAttribute('aria-pressed',String(state.erase));
   if(state.protectMode){$('mkHelp').textContent='Pulsa «Detectar ventanas y ruedas» para que lo haga solo y luego corrige: con «Varita» tocas una zona y se protege entera; con el pincel pintas a mano; con «Borrador» quitas protección. Vuelve a pulsar «Proteger zonas» para seguir moviendo el diseño.';return;}
-  $('mkHelp').textContent=state.curve?'Arrastra un punto azul: la zona que lo rodea se dobla con él. Úsalo para seguir pasos de rueda, molduras y curvas.':'Arrastra el diseño para moverlo. Con dos dedos lo agrandas y lo giras. Las esquinas cambian el tamaño y el círculo superior lo gira.';
+  $('mkHelp').textContent=state.persp?'Lleva cada esquina naranja a una esquina de la zona del vehículo (por ejemplo, el lateral de la caja): el diseño se inclina con la foto. Después puedes usar «Curvar» para afinar.':state.curve?'Arrastra un punto azul: la zona que lo rodea se dobla con él. Úsalo para seguir pasos de rueda, molduras y curvas.':'Arrastra el diseño para moverlo. Con dos dedos lo agrandas y lo giras. Las esquinas cambian el tamaño y el círculo superior lo gira.';
  }
 
  /* ---------- puntero ---------- */
@@ -965,7 +988,10 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   const p=pos(e),k=1/state.fit,L=cur();
   if(state.pointers.size===2&&L){const [a,b]=[...state.pointers.values()];state.drag={type:'pinch',d0:Math.hypot(b.x-a.x,b.y-a.y)||1,a0:Math.atan2(b.y-a.y,b.x-a.x),w0:L.w,h0:L.h,r0:L.rot,off0:Float32Array.from(L.off)};return;}
   if(L&&state.guides){
-   if(state.curve){
+   if(state.persp){
+    const P=gridPoints(L);let best=-1,bd=30*k;CORNERS.forEach((idx,n)=>{const q=P[idx],dd=Math.hypot(q.x-p.x,q.y-p.y);if(dd<bd){bd=dd;best=n;}});
+    if(best>=0){state.drag={type:'persp',n:best,start:p,q0:CORNERS.map(i=>({...P[i]}))};return;}
+   }else if(state.curve){
     const P=gridPoints(L);let best=-1,bd=26*k;P.forEach((q,i)=>{const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=i;}});
     if(best>=0){state.drag={type:'mesh',idx:best,start:p,off0:Float32Array.from(L.off),P0:P};return;}
    }else{
@@ -990,6 +1016,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   }else if(d.type==='move'){L.cx=d.cx0+(p.x-d.start.x);L.cy=d.cy0+(p.y-d.start.y);}
   else if(d.type==='rot'){L.rot=d.r0+Math.atan2(p.y-L.cy,p.x-L.cx)-d.a0;}
   else if(d.type==='scale'){const f=Math.hypot(p.x-L.cx,p.y-L.cy)/d.d0;L.w=clamp(d.w0*f,state.base.w*.03,state.base.w*2);const r=L.w/d.w0;L.h=d.h0*r;for(let i=0;i<L.off.length;i++)L.off[i]=d.off0[i]*r;}
+  else if(d.type==='persp'){const q=d.q0.map(o=>({...o}));q[d.n]={x:d.q0[d.n].x+(p.x-d.start.x),y:d.q0[d.n].y+(p.y-d.start.y)};applyPerspective(L,q);}
   else if(d.type==='mesh'){
    const dx=p.x-d.start.x,dy=p.y-d.start.y,ix=d.idx%(COLS+1),iy=Math.floor(d.idx/(COLS+1)),cw=L.w/COLS,ch=L.h/ROWS,R=Math.max(cw,ch)*2.4;
    for(let j=0;j<=ROWS;j++)for(let i=0;i<=COLS;i++){
@@ -1155,6 +1182,46 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   const jpg=new Uint8Array(await jb.arrayBuffer()),sub='MedLoM · '+new Date().toLocaleDateString('es-ES')+' · Vista previa para el cliente';
   deliver(makePdf(jpg,flat.width,flat.height,'Mockup · '+safeName(),sub),'Mockup - '+safeName()+'.pdf');
  }
+
+ /* ---------- diseño a tamaño real (para la plotter o la impresora) ----------
+    La medida sale de la escala del vehículo (plantilla, referencia o plano de perspectiva) en la zona que ocupa el diseño.
+    Se guarda el diseño recto, sin curvas ni giro, en un SVG con el ancho y el alto en milímetros. Si era un SVG sigue siendo vectorial. */
+ const realFmt=v=>(Math.round(v*10)/10).toLocaleString('es-ES');
+ function realSizeOf(L){
+  if(!state.doc||!S.measure)return null;
+  let z={x:L.cx-L.w/2,y:L.cy-L.h/2,w:L.w,h:L.h};
+  if(curved(L)){const P=gridPoints(L),xs=P.map(p=>p.x),ys=P.map(p=>p.y),x0=Math.min(...xs),y0=Math.min(...ys);z={x:x0,y:y0,w:Math.max(...xs)-x0,h:Math.max(...ys)-y0};}
+  const m=S.measure(state.doc,z);
+  if(!m||!(m.width>0)||!(m.height>0))return null;
+  const aspect=L.h/L.w,w=curved(L)?Math.max(m.width,m.height/aspect):(m.width+m.height/aspect)/2;
+  return{w,h:w*aspect};
+ }
+ function realSvg(L,wmm,hmm,png64){
+  if(L.svg){
+   const tag=/<svg\b[^>]*>/i.exec(L.svg);
+   if(tag){
+    let t=tag[0];const vb=/viewBox\s*=/i.test(t);
+    let w=parseFloat((/\swidth\s*=\s*["']([\d.]+)/i.exec(t)||[])[1]),h=parseFloat((/\sheight\s*=\s*["']([\d.]+)/i.exec(t)||[])[1]);
+    t=t.replace(/\s(width|height|preserveAspectRatio)\s*=\s*("[^"]*"|'[^']*')/gi,'');
+    t=t.replace(/<svg\b/i,'<svg width="'+wmm.toFixed(1)+'mm" height="'+hmm.toFixed(1)+'mm" preserveAspectRatio="none"'+(vb?'':' viewBox="0 0 '+(w>0?w:1000)+' '+(h>0?h:1000)+'"'));
+    return L.svg.replace(tag[0],t);
+   }
+  }
+  const pw=L.src.width,ph=L.src.height;
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+wmm.toFixed(1)+'mm" height="'+hmm.toFixed(1)+'mm" viewBox="0 0 '+pw+' '+ph+'" preserveAspectRatio="none"><image width="'+pw+'" height="'+ph+'" preserveAspectRatio="none" xlink:href="data:image/png;base64,'+png64+'" href="data:image/png;base64,'+png64+'"/></svg>';
+ }
+ async function saveRealSize(){
+  if(!state.base||!state.layers.length){alert('Añade primero un diseño.');return;}
+  const L=state.layers[Math.max(0,state.sel)],r=realSizeOf(L);
+  if(!r){alert('No sé el tamaño real: esta foto o plantilla no tiene escala. Elige el vehículo o pon una medida de referencia en Rotulación y vuelve a probar.');return;}
+  const dpi=L.src.width/(r.w/2.54),vector=!!L.svg;
+  const msg='«'+L.name+'» a tamaño real: '+realFmt(r.w)+' × '+realFmt(r.h)+' cm.\n\n'+(vector?'Es un SVG: sigue siendo vectorial, listo para cortar o imprimir.':'Es una imagen de '+L.src.width+' × '+L.src.height+' px (unos '+Math.round(dpi)+' ppp a ese tamaño).'+(dpi<60?' Para imprimir con calidad, usa el archivo original del diseño a esta medida.':''))+'\n\nLa medida sale de la escala de la foto: revísala antes de cortar. ¿Guardar el SVG?';
+  if(!confirm(msg))return;
+  let b64='';if(!vector){const buf=new Uint8Array(await L.blob.arrayBuffer());let s='';for(let i=0;i<buf.length;i+=32768)s+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));b64=btoa(s);}
+  const svg=realSvg(L,r.w*10,r.h*10,b64),nm=String(L.name||'Diseño').replace(/\.[a-z0-9]+$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,50);
+  deliver(new Blob([svg],{type:'image/svg+xml'}),nm+' - tamaño real '+Math.round(r.w)+'x'+Math.round(r.h)+' cm.svg');
+ }
+ window.__mkRealSize={realSizeOf,realSvg,squareToQuad,applyPerspective};
 
  /* ---------- abrir, cerrar y guardar ---------- */
  function open(){
