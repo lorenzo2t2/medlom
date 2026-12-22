@@ -1,10 +1,13 @@
 {
- "versionCode": 147,
- "versionName": "0.62.1",
+ "versionCode": 148,
+ "versionName": "0.63.0",
  "apk": "MedLoM.apk",
- "size": 39825538,
- "sha256": "31b2e3167c99a4f66db1f0b5e451eead69d2f68941e0eaaa4268ded4c9626790",
+ "size": 39822025,
+ "sha256": "b0a9202576fb6d4312505d11a4d31d39eac7c71e5587d3b8eb9f987598cedccc",
  "notes": [
-  "Precio del microperforado para vehiculos actualizado a 16,07 EUR/m2 (Clickprinting 21/12/2026)"
+  "Inicio de Prisma con las tareas de siempre: Medir foto, Rotulación, Plano y Vivienda completa.",
+  "Vivienda completa desde el inicio: abre la vivienda directamente o te deja elegir.",
+  "Fuera los presupuestos: ya no hay presupuesto PDF (plano, vivienda ni foto), firma del cliente ni «Pasar al presupuesto» en la lista de material.",
+  "Prisma: los títulos ya no tapan la flecha en pantallas anchas."
  ]
 }
