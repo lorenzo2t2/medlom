@@ -1,11 +1,11 @@
 {
- "versionCode": 152,
- "versionName": "0.64.3",
+ "versionCode": 153,
+ "versionName": "0.64.4",
  "apk": "MedLoM.apk",
- "size": 39827629,
- "sha256": "9b46c7bac71b67fd821f16e4f4a8476d8d93af57f4865d776df80281721f989e",
+ "size": 39828358,
+ "sha256": "69edfb989582b4467247dcc9f8ffe1583f17f97f880638d99c29ab8626370601",
  "notes": [
-  "Quitado el acceso a Vivienda completa de la pantalla principal en todas las interfaces (sigue en la pestaña Más de Clásica).",
-  "Espectro Mando: Ajustes y el resto de pantallas usan los mismos colores morados que su inicio."
+  "Con una interfaz puesta (Prisma, Espectro, Mando o Rueda) ya se puede elegir un tema en Apariencia: cambia colores y letras en toda la app, pantalla principal incluida.",
+  "Al volver a elegir una interfaz, recupera su aspecto propio."
  ]
 }
