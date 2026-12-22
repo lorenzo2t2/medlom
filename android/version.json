@@ -1,11 +1,10 @@
 {
- "versionCode": 153,
- "versionName": "0.64.4",
+ "versionCode": 154,
+ "versionName": "0.64.5",
  "apk": "MedLoM.apk",
- "size": 39828358,
- "sha256": "69edfb989582b4467247dcc9f8ffe1583f17f97f880638d99c29ab8626370601",
+ "size": 39805553,
+ "sha256": "e478822cd0159c680960a564749d3eba4595a8ef61fbf4c6ed5bd8e2b2f096e1",
  "notes": [
-  "Con una interfaz puesta (Prisma, Espectro, Mando o Rueda) ya se puede elegir un tema en Apariencia: cambia colores y letras en toda la app, pantalla principal incluida.",
-  "Al volver a elegir una interfaz, recupera su aspecto propio."
+  "Espectro: nueva imagen de inicio con el logo de 2t2 rotulaciones convertido en letrero de neon morado."
  ]
 }
