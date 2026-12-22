@@ -1,10 +1,11 @@
 {
- "versionCode": 151,
- "versionName": "0.64.2",
+ "versionCode": 152,
+ "versionName": "0.64.3",
  "apk": "MedLoM.apk",
- "size": 39827698,
- "sha256": "e472641dd271ef87f25273a3e6794b5e4a4238f170ff78489c50ca58800b247e",
+ "size": 39827629,
+ "sha256": "9b46c7bac71b67fd821f16e4f4a8476d8d93af57f4865d776df80281721f989e",
  "notes": [
-  "Fuera el «+» de las pantallas vacías (Plano, Fotos, Proyectos, Rotulación y Vivienda): parecía un botón y no hacía nada. En todas las interfaces y temas."
+  "Quitado el acceso a Vivienda completa de la pantalla principal en todas las interfaces (sigue en la pestaña Más de Clásica).",
+  "Espectro Mando: Ajustes y el resto de pantallas usan los mismos colores morados que su inicio."
  ]
 }

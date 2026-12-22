@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.64.2";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.64.3";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -632,7 +632,7 @@ button.rot-job-card{padding:0;text-align:left;font:inherit;color:var(--fg);backg
 .interface-button:disabled{opacity:.5;cursor:default}
 .interface-icon{width:46px;padding:0}
 .interface-icon span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-.interface-footer{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px 13px max(14px,env(safe-area-inset-bottom));margin-top:auto}
+.interface-footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 13px max(14px,env(safe-area-inset-bottom));margin-top:auto}
 .interface-visor,.interface-monitor,.interface-wheel-preview{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#2f2059,#110d24 70%)}
 .interface-visor img,.interface-monitor img,.interface-wheel-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .interface-grid{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#ca8aff 1px,transparent 1.35px),linear-gradient(90deg,#815fff55 1px,transparent 1px);background-size:7px 7px,32px 32px;opacity:.37;mask-image:linear-gradient(#000b,transparent 56%,#000 100%)}
@@ -1452,7 +1452,7 @@ const LOOK_VARS=['--bar','--lc','--acc2','--look-grad'];
    Solo la deja de mandar si el usuario activa colores propios. */
 const IF_SKINS={
   espectro:{bg:'#05030d',panel:'#0c0720',fg:'#ffffff',accent:'#b84dff',bar:'#000000',acc2:'#31e2ff'},
-  mando:{bg:'#0d1420',panel:'#15222f',fg:'#eaf8ff',accent:'#78f5ec',bar:'#173741',acc2:'#d0a2f7'},
+  mando:{bg:'#12101c',panel:'#231b2f',fg:'#f4ecff',accent:'#d0a2f7',bar:'#12101c',acc2:'#78f5ec'},
   prisma:{bg:'#faf5ee',panel:'#faf5ee',fg:'#000000',accent:'#fd300a',bar:'#fd300a',acc2:'#000000'},
   rueda:{bg:'#f3e7d0',panel:'#fff5df',fg:'#2a1a0e',accent:'#e65b3d',bar:'#f45632',acc2:'#ff9e64'}
 };
@@ -5524,8 +5524,8 @@ const interfaceItems = [
 ];
 const interfaceButton = (action,text,icon='',css='',attrs='') =>
   `<button type="button" class="interface-button ${css}" data-ia="${action}" ${attrs}>${icon}<span>${text}</span></button>`;
-/* Prisma: las tareas de siempre a un toque (las tres de antes + vivienda completa) */
-const prismaItems = [...interfaceItems.slice(0,3), ['house','Vivienda completa']];
+/* Prisma: las tareas de siempre a un toque */
+const prismaItems = interfaceItems.slice(0,3);
 let wheelMode = 0;
 let wheelPointer = null;
 let interfaceFlash;
@@ -5569,7 +5569,7 @@ function laserLabel(){
   return hasLaser()?(LASER.state==='connected'?'Láser conectado':'Láser sin conectar'):'Láser · Android';
 }
 function interfaceFooter(){
-  return `<nav class="interface-footer" aria-label="Accesos">${interfaceButton('jobs','Trabajos',IC.folder)}${interfaceButton('house','Vivienda',interfaceIcons.room)}${interfaceButton('laser','Láser',interfaceIcons.laser)}</nav>`;
+  return `<nav class="interface-footer" aria-label="Accesos">${interfaceButton('jobs','Trabajos',IC.folder)}${interfaceButton('laser','Láser',interfaceIcons.laser)}</nav>`;
 }
 function renderInterface(){
   const recent=interfaceRecent();
@@ -5578,7 +5578,7 @@ function renderInterface(){
     const rb=(action,label,icon,extra='',css='')=>`<button type="button" class="esp-round ${css}" data-ia="${action}" aria-label="${label}" title="${label}" ${extra}>${icon}</button>`;
     interfaceHome.innerHTML=`<header class="esp-top"><strong>MedLoM</strong><small class="interface-laser${LASER.state==='connected'?' is-on':''}">${laserLabel()}</small>${rb('settings','Ajustes',IC.gear,'','esp-gear')}</header>
       <div class="esp-visor"><div class="esp-stage"><img class="esp-bg" src="./rotulom/interface-espectro.webp" alt="Nave con una puerta medida: 2,48 m">
-      ${rb('rooms','Plano',interfaceIcons.dim,'','esp-r1')}${rb('wrap','Rotulación',interfaceIcons.hatch,'','esp-r2')}${rb('laser','Láser',interfaceIcons.laser,'','esp-r3')}${rb('recent','Última foto',interfaceIcons.undo,recent?'':'disabled','esp-r4')}${rb('house','Vivienda completa',interfaceIcons.room,'','esp-r5')}
+      ${rb('rooms','Plano',interfaceIcons.dim,'','esp-r1')}${rb('wrap','Rotulación',interfaceIcons.hatch,'','esp-r2')}${rb('laser','Láser',interfaceIcons.laser,'','esp-r3')}${rb('recent','Última foto',interfaceIcons.undo,recent?'':'disabled','esp-r4')}
       ${rb('jobs','Trabajos',IC.folder,'','esp-jobs')}
       <button type="button" class="esp-shutter" data-ia="photo"><span class="esp-ring">${interfaceIcons.aperture}<span>Medir</span></span></button></div></div>`;
     return;
@@ -5586,7 +5586,7 @@ function renderInterface(){
   if(mode==='prisma'){
     interfaceHome.innerHTML=`<div class="pr-poster"><header><h1>MedLoM</h1><button type="button" class="pr-gear" data-ia="settings" aria-label="Ajustes">${IC.gear}</button></header>
       <img class="pr-van" src="./rotulom/interface-prisma.webp" alt="Furgoneta Fiat Ducato L2H2 con su medida: 5,41 m"></div>
-      <nav class="pr-index pr-4" aria-label="Modos de trabajo">${prismaItems.map(([id,name],n)=>`<button type="button" class="pr-row" data-ia="${id}"><sup>0${n+1}</sup><span>${name}</span>${interfaceIcons.next}</button>`).join('')}</nav>
+      <nav class="pr-index" aria-label="Modos de trabajo">${prismaItems.map(([id,name],n)=>`<button type="button" class="pr-row" data-ia="${id}"><sup>0${n+1}</sup><span>${name}</span>${interfaceIcons.next}</button>`).join('')}</nav>
       <nav class="pr-foot" aria-label="Accesos"><button type="button" data-ia="jobs">${IC.folder}<span>Trabajos</span></button><i aria-hidden="true"></i><button type="button" data-ia="laser">${interfaceIcons.laser}<span>Láser</span></button></nav>`;
     fitInterfaceText();requestAnimationFrame(fitInterfaceText);setTimeout(fitInterfaceText,400);
     return;
