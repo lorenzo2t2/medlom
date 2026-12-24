@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.65.0";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.65.1";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4656,6 +4656,7 @@ function openCasaConnect(){
       <li>En la tablet, pulsa <b>Vincular un móvil</b>: saldrá un código QR.</li>
       <li>Haz una foto al código, o elige una captura de pantalla donde se vea.</li>
     </ol>
+    <p class="txt">Si eres administrador y tienes la app <b>Mi servidor</b> en este móvil, es más fácil: en ella entra en <b>Administrar</b> y pulsa <b>Vincular MedLoM en este móvil</b>.</p>
     <p class="note" id="scMsg" hidden></p>
     <input type="file" id="scFile" accept="image/*" capture="environment" hidden><input type="file" id="scPick" accept="image/*" hidden>
     <div class="row"><button type="button" class="btn ghost" data-c>Cancelar</button><button type="button" class="btn ghost" id="scImg">Elegir imagen</button><button type="button" class="btn primary" id="scGo">Hacer foto del código</button></div></div>`);
@@ -4674,6 +4675,25 @@ function openCasaConnect(){
     }catch(e){go.disabled=img.disabled=false;go.textContent='Hacer otra foto';say(e.message||'No se pudo vincular',true)}};
   inp.onchange=()=>read(inp);pick.onchange=()=>read(pick);
 }
+/* Vínculo que llega desde la app «Mi servidor» de este móvil (solo administradores). */
+let casaAsking=false;
+window.__casaPend=async function(){
+  if(casaAsking||!casaAvail())return;
+  let p=false;try{p=NATIVE.casaPending()}catch(e){}
+  if(!p)return;
+  casaAsking=true;
+  try{
+    const r=await dialog('¿Vincular el servidor de casa?','La app «Mi servidor» de este móvil pide vincular MedLoM con tu tablet. MedLoM guardará tus fotos y proyectos en la carpeta «'+esc((SET.cloudFolder||'MedLoM').trim()||'MedLoM')+'» de la tablet.'+(casaOn()?' Sustituirá al vínculo que ya tienes.':''),[{id:'y',label:'Vincular',kind:'primary'},{id:'n',label:'Cancelar'}]);
+    if(r!=='y'){try{NATIVE.casaPendingClear()}catch(e){}toast('No se ha vinculado');return}
+    toast('Vinculando…');
+    const v=await jcall('casaPairPending');
+    SET.casa={name:v.name||''};saveSettings();toast('Servidor de casa vinculado'+(v.name?': '+v.name:''));
+    if(!$('#settings').hidden)renderSettings();
+    syncCasa(true);
+  }catch(e){toast(e.message||'No se pudo vincular')}
+  finally{casaAsking=false}
+};
+setTimeout(()=>window.__casaPend(),1200);
 function setPv(pv,state,msg){pv.state=state;pv.msg=msg||'';if(!$('#settings').hidden)renderSettings()}
 const DATA_DIR='Datos de MedLoM (no tocar)';
 async function syncPath(pv,manual){
