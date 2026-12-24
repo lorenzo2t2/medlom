@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.64.5";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.65.0";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3567,7 +3567,7 @@ function knownObjSize(obj,pts,unit){
   return{w:r(w),h:r(h)};
 }
 /* ================= settings view ================= */
-const CLOUDS=[{id:'gdrive',name:'Google Drive',bg:'#1e8e3e',ini:'GD'},{id:'jotta',name:'Jottacloud',bg:'#6f42c1',ini:'JC'}];
+const CLOUDS=[{id:'gdrive',name:'Google Drive',bg:'#1e8e3e',ini:'GD'},{id:'jotta',name:'Jottacloud',bg:'#6f42c1',ini:'JC'},{id:'casa',name:'Servidor de casa',bg:'#3b2a6b',ini:'SC'}];
 function segH(k,opts){return`<div class="seg" data-k="${k}">${opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="${k!=='temaClasico'&&String(SET[k])===String(v)}">${l}</button>`).join('')}</div>`}
 function swH(k){return`<label class="switch"><input type="checkbox" data-k="${k}" ${SET[k]?'checked':''} aria-label="${k}"><i></i></label>`}
 const fontSeg=k=>{const L=lookById(SET.look),opts=L&&L.ft?[['tema','Del tema',fontStack(k==='fontD'?L.ft:L.fx)],...FONT_OPTS]:FONT_OPTS;return`<div class="seg" data-k="${k}">${opts.map(([v,l,css])=>`<button data-v="${v}" aria-pressed="${String(SET[k])===v}" style="font-family:${css.replace(/"/g,'&quot;')}">${l}</button>`).join('')}</div>`};
@@ -3581,7 +3581,7 @@ async function renderSettings(){
   const D=style.ds,endN=(ENDS.find(x=>x[0]===D.end)||ENDS[0])[1],labN=(LABELS.find(x=>x[0]===D.label)||LABELS[0])[1];
   body.innerHTML=`
   <div class="sgroup"><h3>Nube y sincronización</h3><div class="scard">
-    ${CLOUDS.filter(c=>!WEBAPP||c.id==='gdrive').map(c=>(NATIVE||WEBAPP)&&c.id==='gdrive'?driveRow(c):NATIVE&&c.id==='jotta'?jottaRow(c):`<div class="srow"><span class="cloudic" style="background:${c.bg}">${c.ini}</span><div class="sl"><b>${c.name}</b><small class="status ${SET.clouds[c.id]?'on':''}">${SET.clouds[c.id]?(NATIVE?'Elegida · se enlazará en la próxima versión':'Elegida · se enlazará al instalar la app'):'Sin enlazar'}</small></div><button class="btn ${SET.clouds[c.id]?'ghost':'primary'}" data-cloud="${c.id}">${SET.clouds[c.id]?'Quitar':'Conectar'}</button></div>`).join('')}
+    ${CLOUDS.filter(c=>(!WEBAPP||c.id==='gdrive')&&(c.id!=='casa'||casaAvail())).map(c=>NATIVE&&c.id==='casa'?casaRow(c):(NATIVE||WEBAPP)&&c.id==='gdrive'?driveRow(c):NATIVE&&c.id==='jotta'?jottaRow(c):`<div class="srow"><span class="cloudic" style="background:${c.bg}">${c.ini}</span><div class="sl"><b>${c.name}</b><small class="status ${SET.clouds[c.id]?'on':''}">${SET.clouds[c.id]?(NATIVE?'Elegida · se enlazará en la próxima versión':'Elegida · se enlazará al instalar la app'):'Sin enlazar'}</small></div><button class="btn ${SET.clouds[c.id]?'ghost':'primary'}" data-cloud="${c.id}">${SET.clouds[c.id]?'Quitar':'Conectar'}</button></div>`).join('')}
     ${row('Sincronizar automáticamente','Sube las fotos y medidas al guardar y descarga las de tus otros dispositivos.',swH('autoSync'))}
     ${NATIVE?row('Solo con Wi-Fi','No usa datos móviles para sincronizar.',swH('wifiOnly')):''}
     ${NATIVE&&NATIVE.camGuideOn?row('Guía de posición en la cámara','Al hacer una foto, muestra sobre la cámara del móvil si estás en la posición óptima (vertical y sin inclinar). Necesita el permiso «Mostrar sobre otras apps».',`<label class="switch"><input type="checkbox" data-camguide ${NATIVE.camGuideOn()?'checked':''} aria-label="Guía de posición"><i></i></label>`):''}
@@ -3741,6 +3741,12 @@ $('#settings').addEventListener('click',async e=>{
     else if(a==='sync')syncAll(true);
     else if(a==='off'){const r=await dialog('¿Desconectar Jottacloud?','Las fotos que ya están en Jottacloud se quedan allí. MedLoM dejará de sincronizar con Jottacloud en este móvil.',[{id:'y',label:'Desconectar',kind:'danger'},{id:'n',label:'Cancelar'}]);if(r==='y'){try{NATIVE.jottaSignOut()}catch(err){}SET.jotta={};saveSettings();JOTTA.state='';JOTTA.msg='';renderSettings()}}
     return}
+  const ca=e.target.closest('[data-casa]');
+  if(ca){const a=ca.dataset.casa;
+    if(a==='connect')openCasaConnect();
+    else if(a==='sync')syncAll(true);
+    else if(a==='off'){const r=await dialog('¿Desvincular el servidor de casa?','Lo que ya está en la tablet se queda allí. MedLoM dejará de guardar sus fotos y proyectos en el servidor de casa desde este móvil.',[{id:'y',label:'Desvincular',kind:'danger'},{id:'n',label:'Cancelar'}]);if(r==='y'){try{await nativeAsync('casaSignOut')}catch(err){}SET.casa={};saveSettings();CASA.state='';CASA.msg='';renderSettings();toast('Servidor de casa desvinculado')}}
+    return}
   const da=e.target.closest('[data-drive]');
   if(da){const a=da.dataset.drive;
     if(a==='connect'&&WEBAPP){if(!SET.gWebClient){openGWebSetup();return}try{await gwRequest('consent');SET.gweb={on:1};SET.drive={};saveSettings();toast('Google Drive conectado');renderSettings();GW.gesture=true;syncAll(true).finally(()=>GW.gesture=false)}catch(err){toast('No se pudo conectar: '+err.message)}}
@@ -3843,7 +3849,7 @@ const DRIVE={busy:false,again:false,state:'',msg:''};
 const G='https://www.googleapis.com';
 const tomb=()=>(SET.tomb||(SET.tomb=[]));
 function addTomb(type,id){if(!CAN_SYNC)return;const it=(type==='photo'?store.photos:store.projects).find(x=>x.id===id);tomb().push({type,id,at:stamp(it&&it.updated),done:{}});saveSettings();scheduleSync()}
-function cloudsOn(){const l=[];if(driveOn())l.push('gdrive');if(jottaOn())l.push('jotta');return l}
+function cloudsOn(){const l=[];if(driveOn())l.push('gdrive');if(jottaOn())l.push('jotta');if(casaOn())l.push('casa');return l}
 function tombsFor(pv){return tomb().filter(t=>!(t.done&&t.done[pv]))}
 function tombsDone(pv,list){list.forEach(t=>{t.done={...(t.done||{}),[pv]:1}});const on=cloudsOn();SET.tomb=tomb().filter(t=>!on.every(c=>t.done&&t.done[c])&&Date.now()-t.at<90*864e5);saveSettings()}
 function driveOn(){if(WEBAPP)return !!(SET.gweb&&SET.gweb.on&&SET.gWebClient);try{return !!(NATIVE&&NATIVE.driveConnected&&NATIVE.driveConnected())}catch(e){return false}}
@@ -3917,7 +3923,8 @@ async function syncAll(manual){
   SYNC_ALL=manual&&cloudsOn().length>1;
   if(driveOn())await syncDrive(manual);
   if(jottaOn())await syncPath(JOTTA,manual);
-  if(SYNC_ALL&&!DRIVE.state.startsWith('error')&&JOTTA.state!=='error')toast('Nubes al día');
+  if(casaOn())await syncCasa(manual);
+  if(SYNC_ALL&&!DRIVE.state.startsWith('error')&&JOTTA.state!=='error'&&CASA.state!=='error')toast('Nubes al día');
   SYNC_ALL=false;
 }
 async function syncDrive(manual){
@@ -4096,7 +4103,7 @@ async function createBackup(){
       await ready(r);if(!r.img)throw Error('Hay una foto pendiente de guardar');z.file(`fotos/${r.id}.jpg`,r.img);
       photos.push({id:r.id,name:r.name,projectId:r.projectId||null,created:r.created,updated:r.updated,w:r.w,h:r.h,objs:r.objs||[],calib:r.calib||null,imgRev:r.imgRev||0})}
     const materials=JSON.parse(localStorage.getItem('rotulom-materials')||'[]');if(!Array.isArray(materials))throw new Error('la biblioteca de materiales no es válida');
-    const st={...SET};delete st.drive;delete st.jotta;delete st.onedrive;delete st.tomb;delete st.clouds;
+    const st={...SET};delete st.drive;delete st.jotta;delete st.casa;delete st.onedrive;delete st.tomb;delete st.clouds;
     const meta=(await getAll('meta')).filter(x=>x.id.startsWith('orig:')||x.id.startsWith('rot:'));
     const extras=await encodeBackupValue({meta,scans:await getAll('scans')},z);
     z.file('medlom-copia.json',JSON.stringify({app:'MedLoM',v:2,created:Date.now(),projects:projs,photos,settings:st,rotulacion:{materials},extras},null,1));
@@ -4612,6 +4619,60 @@ function openJottaConnect(){
     if(r&&r.ok){m.close(true);SET.jotta={email:r.email||''};saveSettings();toast('Jottacloud conectado');renderSettings();syncPath(JOTTA,true)}
     else{go.disabled=false;go.textContent='Conectar';err.hidden=false;const msg=(r&&r.error)||'';err.textContent=/internet/.test(msg)?'Sin conexión a internet. Inténtalo de nuevo.':/usado|invalid|grant|token/i.test(msg)?'El código no es válido o ya se usó. Genera uno nuevo en Jottacloud y pégalo.':'No se pudo conectar: '+msg}};
   setTimeout(()=>ta.focus(),60);
+}
+/* ---- servidor de casa (la tablet con «Mi servidor») ---- */
+function casaAvail(){try{return !!(NATIVE&&NATIVE.casaConnected)}catch(e){return false}}
+function casaOn(){try{return casaAvail()&&!!NATIVE.casaConnected()}catch(e){return false}}
+const CASA={id:'casa',name:'Servidor de casa',set:'casa',state:'',msg:'',busy:false,again:false,
+  async list(p){const r=await jcall('casaList',p);return r.exists?{folders:r.folders||[],files:new Map((r.files||[]).map(f=>[f.name,f]))}:null},
+  async getText(p){const r=await jcall('casaDownload',p);if(!r.exists)return null;return (await fetch(r.url)).text()},
+  async getBlob(p){const r=await jcall('casaDownload',p);if(!r.exists)return null;return (await fetch(r.url)).blob()},
+  async put(p,data){const id=await stageToNative(data);await jcall('casaUpload',id,p)},
+  async mkdir(p){await jcall('casaMkdir',p)},
+  async del(p){await jcall('casaDelete',p)},
+  async delDir(p){await jcall('casaDelete',p)}
+};
+/* La tablet solo está en casa: fuera, se espera sin dar error. */
+async function syncCasa(manual){
+  if(CASA.busy){CASA.again=true;return}
+  let r=null;try{r=await jcall('casaPing')}catch(e){if(e.auth){setPv(CASA,'error','vuelve a vincular el servidor de casa');if(manual)toast('La tablet ya no reconoce este móvil: vuelve a vincularlo');return}}
+  if(!r||!r.reach){setPv(CASA,'wait','Fuera de casa: se guardará al volver a la wifi de casa');if(manual)toast('No encuentro el servidor de casa. ¿Estás en el wifi de casa?');return}
+  if(r.disk===false){setPv(CASA,'error','la tablet no tiene el disco conectado');if(manual)toast('La tablet no tiene el disco conectado');return}
+  if(r.name&&(SET.casa||{}).name!==r.name){SET.casa={...(SET.casa||{}),name:r.name};saveSettings()}
+  await syncPath(CASA,manual);
+}
+function casaRow(c){
+  const on=casaOn(),st=CASA.state,info=SET.casa||{};
+  const status=on?(st==='busy'?'Guardando en la tablet…':st==='error'?'Error: '+CASA.msg:st==='wait'?CASA.msg:`Vinculado · al día ${ago(info.lastSync)}`):'Sin vincular';
+  const btns=on?`<button class="btn primary" data-casa="sync" ${st==='busy'?'disabled':''}>Sincronizar</button><button class="btn ghost" data-casa="off">Desvincular</button>`:`<button class="btn primary" data-casa="connect">Vincular</button>`;
+  let name='';if(on){name=info.name||'';if(!name)try{name=NATIVE.casaName()}catch(e){}}
+  return`<div class="srow"><span class="cloudic" style="background:${c.bg}">${c.ini}</span><div class="sl"><b>${c.name}</b><small class="status ${on&&st!=='error'?'on':''}">${esc(status)}</small><small>${name?esc(name):'La tablet de casa con «Mi servidor»'}</small></div><div class="row">${btns}</div></div>`;
+}
+function openCasaConnect(){
+  const m=openModal(`<div class="sheet"><h2>Vincular el servidor de casa</h2>
+    <p class="txt">MedLoM guardará tus fotos y proyectos en la tablet de casa, en la carpeta «${esc((SET.cloudFolder||'MedLoM').trim()||'MedLoM')}». Desde ahí también entran en la copia del router.</p>
+    <ol class="steps">
+      <li>Conecta este móvil al <b>wifi de casa</b>.</li>
+      <li>En la tablet, pulsa <b>Vincular un móvil</b>: saldrá un código QR.</li>
+      <li>Haz una foto al código, o elige una captura de pantalla donde se vea.</li>
+    </ol>
+    <p class="note" id="scMsg" hidden></p>
+    <input type="file" id="scFile" accept="image/*" capture="environment" hidden><input type="file" id="scPick" accept="image/*" hidden>
+    <div class="row"><button type="button" class="btn ghost" data-c>Cancelar</button><button type="button" class="btn ghost" id="scImg">Elegir imagen</button><button type="button" class="btn primary" id="scGo">Hacer foto del código</button></div></div>`);
+  const w=m.wrap,msg=w.querySelector('#scMsg'),go=w.querySelector('#scGo'),inp=w.querySelector('#scFile'),pick=w.querySelector('#scPick'),img=w.querySelector('#scImg');
+  const say=(t,bad)=>{msg.hidden=!t;msg.textContent=t||'';msg.style.color=bad?'var(--danger)':''};
+  w.querySelector('[data-c]').onclick=()=>m.close();
+  go.onclick=()=>{inp.value='';inp.click()};
+  img.onclick=()=>{pick.value='';pick.click()};
+  const read=async el=>{const f=el.files&&el.files[0];if(!f)return;
+    go.disabled=img.disabled=true;go.textContent='Leyendo el código…';say('');
+    try{
+      const id=await stageToNative(f);const q=await jcall('casaReadQr',id);
+      go.textContent='Vinculando…';
+      const r=await jcall('casaPair',q.text);
+      m.close(true);SET.casa={name:r.name||''};saveSettings();toast('Servidor de casa vinculado'+(r.name?': '+r.name:''));renderSettings();syncCasa(true);
+    }catch(e){go.disabled=img.disabled=false;go.textContent='Hacer otra foto';say(e.message||'No se pudo vincular',true)}};
+  inp.onchange=()=>read(inp);pick.onchange=()=>read(pick);
 }
 function setPv(pv,state,msg){pv.state=state;pv.msg=msg||'';if(!$('#settings').hidden)renderSettings()}
 const DATA_DIR='Datos de MedLoM (no tocar)';

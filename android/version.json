@@ -1,10 +1,13 @@
 {
- "versionCode": 154,
- "versionName": "0.64.5",
+ "versionCode": 155,
+ "versionName": "0.65.0",
  "apk": "MedLoM.apk",
- "size": 39805553,
- "sha256": "e478822cd0159c680960a564749d3eba4595a8ef61fbf4c6ed5bd8e2b2f096e1",
+ "size": 40031114,
+ "sha256": "cf51bf4eeb8bada50f4be58f2a95f202a65d4f31282b8b40a229ae942064bd31",
  "notes": [
-  "Espectro: nueva imagen de inicio con el logo de 2t2 rotulaciones convertido en letrero de neon morado."
+  "Nueva nube: Servidor de casa (la tablet con Mi servidor). Ajustes > Nube > Servidor de casa > Vincular, y se hace una foto (o se elige una captura) del QR de \"Vincular un movil\".",
+  "Guarda fotos y proyectos en la carpeta MedLoM de la tablet; desde ahi entran en la copia del router.",
+  "Conexion cifrada y solo con tu tablet. Fuera de casa espera sin dar error y se guarda al volver a la wifi de casa.",
+  "Solo en la app de Android."
  ]
 }
