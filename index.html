@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.65.1";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.66.0";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2672,11 +2672,12 @@ $('#eMenu').onclick=async()=>{
     <button data-m="detect">Detectar puertas, ventanas y enchufes<span>Propone los huecos de la pared y tú eliges cuáles añadir</span></button>
     <button data-m="crop">Recortar<span>Quita los bordes que no necesitas</span></button>
     ${hasOrig?'<button data-m="orig">Restaurar foto original<span>Deshace girar, enderezar y recortar</span></button>':''}
+    ${vlAvail()?'<button data-m="vl">Abrir en VectorLoM<span>La foto a tamaño real, enderezada, con las medidas encima, para dibujar el rótulo</span></button>':''}
     <button data-m="dup">Duplicar foto<span>Crea una copia con todas sus medidas</span></button>
     <button data-m="name">Cambiar nombre</button></div>
     <p class="note">Girar, enderezar y recortar guardan la foto en ese momento.</p><div class="row"><button class="btn ghost" data-c>Cerrar</button></div></div>`,{bottom:true});
   m.wrap.addEventListener('click',e=>{if(e.target.closest('[data-c]'))return m.close();const b=e.target.closest('[data-m]');if(!b)return;m.close(true);
-    const k=b.dataset.m;if(k==='rl')rotatePhoto(-1);else if(k==='rr')rotatePhoto(1);else if(k==='straight')openStraighten();else if(k==='orig')restoreOriginal();else if(k==='crop')startCrop();else if(k==='detect')openDetect();else if(k==='notes')openApuntes();else if(k==='dup')duplicatePhoto();else if(k==='name')$('#eTitle').click()});
+    const k=b.dataset.m;if(k==='rl')rotatePhoto(-1);else if(k==='rr')rotatePhoto(1);else if(k==='straight')openStraighten();else if(k==='orig')restoreOriginal();else if(k==='crop')startCrop();else if(k==='detect')openDetect();else if(k==='notes')openApuntes();else if(k==='vl')openInVectorlom();else if(k==='dup')duplicatePhoto();else if(k==='name')$('#eTitle').click()});
 };
 $('#eSave').onclick=async()=>{if((dirty()||(rec&&rec.fresh))&&!(await saveEditor()))return;forceLeave=true;requestBack()};
 $('#eBack').onclick=()=>requestBack();
@@ -6183,6 +6184,150 @@ async function exportExcel(name,rooms){
   const blob=await xlBook([{name:'Resumen',rows:res,widths:[26,12,22,14,13,11,9,9,10]},{name:'Paredes',rows:walls,widths:[22,22,18,13,11,15,8]},{name:'Huecos',rows:holes,widths:[22,22,13,11,11,18,17,15]}]);
   shareSheet(blob,filePre('Medidas '+String(name||'Plano').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,60))+'.xlsx',[]);
 }
+/* ================= VectorLoM: la foto a tamaño real para dibujar el rótulo, y el rótulo de vuelta al mockup ================= */
+function vlAvail(){try{return !!(NATIVE&&NATIVE.vectorlomAvailable&&NATIVE.vectorlomAvailable())}catch(e){return false}}
+const vlTick=()=>new Promise(r=>setTimeout(r,0));
+const VL_ID=/^[A-Za-z0-9._:-]{1,100}$/;
+const vlN=v=>(Math.round(v*100)/100).toString();
+const vlEsc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+/* Cómo pasa un punto de la foto (px) a la página (mm). Con plano: enderezada por el plano; con ppmm: tal cual. */
+function vlGeometry(W,H,calib){
+  const pl=calib&&calib.plane;
+  if(pl&&pl.pts&&pl.pts.length===4&&pl.w>0&&pl.h>0){
+    const k=TOMM[pl.unit||'mm'],pw=pl.w*k,ph=pl.h*k,rect=[{x:0,y:0},{x:pw,y:0},{x:pw,y:ph},{x:0,y:ph}];
+    const hf=homography(pl.pts,rect),hb=homography(rect,pl.pts);if(!hf||!hb)return null;
+    const den=(p)=>hf[6]*p.x+hf[7]*p.y+hf[8],c0=den(centroid(pl.pts));
+    /* lo que queda más allá del horizonte no tiene sitio en la página: se limita a una zona razonable alrededor del plano */
+    let x0=-1.5*pw,y0=-1.5*ph,x1=2.5*pw,y1=2.5*ph;
+    const C=[{x:0,y:0},{x:W,y:0},{x:W,y:H},{x:0,y:H}];
+    if(C.every(p=>den(p)*c0>0)){const M=C.map(p=>applyH(hf,p));x0=Math.max(x0,Math.min(...M.map(p=>p.x)));y0=Math.max(y0,Math.min(...M.map(p=>p.y)));x1=Math.min(x1,Math.max(...M.map(p=>p.x)));y1=Math.min(y1,Math.max(...M.map(p=>p.y)))}
+    const native=Math.sqrt(polyArea(pl.pts)/(pw*ph));
+    return{plane:true,pw,ph,hf,hb,x0,y0,w:x1-x0,h:y1-y0,native,
+      P:p=>{const q=applyH(hf,p);return{x:q.x-x0,y:q.y-y0}},
+      back:q=>applyH(hb,{x:q.x+x0,y:q.y+y0}),origen:{x:-x0,y:-y0}};
+  }
+  if(calib&&calib.ppmm>0){const s=calib.ppmm;return{plane:false,x0:0,y0:0,w:W/s,h:H/s,native:s,P:p=>({x:p.x/s,y:p.y/s}),back:q=>({x:q.x*s,y:q.y*s}),origen:{x:0,y:0}}}
+  return null;
+}
+
+async function vlPhotoImage(img,W,H,G){
+  const k=Math.min(G.native,4000/Math.max(G.w,G.h),Math.sqrt(16e6/(G.w*G.h))),ow=Math.max(1,Math.round(G.w*k)),oh=Math.max(1,Math.round(G.h*k));
+  const out=document.createElement('canvas');out.width=ow;out.height=oh;const og=out.getContext('2d');
+  if(!G.plane){og.drawImage(img,0,0,ow,oh);return out}
+  const sc=document.createElement('canvas');sc.width=W;sc.height=H;const sg=sc.getContext('2d',{willReadFrequently:true});sg.drawImage(img,0,0,W,H);
+  const sd=sg.getImageData(0,0,W,H).data,id=og.createImageData(ow,oh),o=id.data,hb=G.hb;
+  for(let y=0;y<oh;y++){if(!(y%200))await vlTick();const my=(y+.5)/k+G.y0;for(let x=0;x<ow;x++){const mx=(x+.5)/k+G.x0,w=hb[6]*mx+hb[7]*my+hb[8],px=(hb[0]*mx+hb[1]*my+hb[2])/w-.5,py=(hb[3]*mx+hb[4]*my+hb[5])/w-.5,j=(y*ow+x)*4;
+    if(!(w>0)||px<0||py<0||px>W-1||py>H-1){o[j]=o[j+1]=o[j+2]=o[j+3]=255;continue}
+    const x0=px|0,y0=py|0,fx=px-x0,fy=py-y0,x1=Math.min(x0+1,W-1),y1=Math.min(y0+1,H-1),a=(y0*W+x0)*4,b=(y0*W+x1)*4,c=(y1*W+x0)*4,e=(y1*W+x1)*4;
+    for(let q=0;q<3;q++)o[j+q]=(sd[a+q]*(1-fx)+sd[b+q]*fx)*(1-fy)+(sd[c+q]*(1-fx)+sd[e+q]*fx)*fy;o[j+3]=255}}
+  og.putImageData(id,0,0);return out;
+}
+
+/* Las medidas como vectores en mm de página. */
+function vlMeasures(objs,G){
+  const P=G.P,sc=p=>{const a=P(p),b=P({x:p.x+1,y:p.y}),c=P({x:p.x,y:p.y+1});return(Math.hypot(b.x-a.x,b.y-a.y)+Math.hypot(c.x-a.x,c.y-a.y))/2||0.1};
+  const pts=L=>L.map(p=>{const q=P(p);return vlN(q.x)+','+vlN(q.y)}).join(' ');
+  const txt=(p,t,fs,color,ang)=>{const q=P(p),f=fs*sc(p);if(!(f>0)||!t)return'';const lines=String(t).split('\n');
+    return`<text x="${vlN(q.x)}" y="${vlN(q.y)}" font-size="${vlN(f)}" fill="${vlEsc(color)}" stroke="#fff" stroke-width="${vlN(f*.12)}" paint-order="stroke" text-anchor="middle"${ang?` transform="rotate(${vlN(ang)} ${vlN(q.x)} ${vlN(q.y)})"`:''}>${lines.map((l,i)=>`<tspan x="${vlN(q.x)}" dy="${i?vlN(f*1.12):vlN(f*.35-(lines.length-1)*f*.56)}">${vlEsc(l)}</tspan>`).join('')}</text>`};
+  let out='';
+  for(const o of objs||[]){
+    const color=o.color||'#e53935',sw=p=>vlN(Math.max(.2,(o.w||3)*sc(p)));
+    if(o.type==='dim'&&o.a&&o.b){const A=P(o.a),B=P(o.b),d=Math.hypot(B.x-A.x,B.y-A.y)||1,nx=-(B.y-A.y)/d,ny=(B.x-A.x)/d,t=Math.max(1.5,(o.w||3)*sc(o.a)*2.5);
+      let ang=Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI;if(ang>90||ang<=-90)ang+=180;
+      out+=`<g><path d="M${vlN(A.x)},${vlN(A.y)} L${vlN(B.x)},${vlN(B.y)} M${vlN(A.x+nx*t)},${vlN(A.y+ny*t)} L${vlN(A.x-nx*t)},${vlN(A.y-ny*t)} M${vlN(B.x+nx*t)},${vlN(B.y+ny*t)} L${vlN(B.x-nx*t)},${vlN(B.y-ny*t)}" fill="none" stroke="${vlEsc(color)}" stroke-width="${sw(o.a)}" stroke-linecap="round"/>`+
+        (o.val?txt({x:(o.a.x+o.b.x)/2,y:(o.a.y+o.b.y)/2},labelOf(o),o.fs||40,color,ang):'')+'</g>'}
+    else if(o.type==='text'&&o.text){const q={x:o.x,y:o.y+(o.fs||40)*.5};out+=txt(q,o.text,o.fs||40,color,0).replace('text-anchor="middle"','text-anchor="start"')}
+    else if(o.type==='path'&&o.pts&&o.pts.length>1)out+=`<polyline points="${pts(o.pts)}" fill="none" stroke="${vlEsc(color)}" stroke-width="${sw(o.pts[0])}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    else if((o.type==='rect'||o.type==='ellipse')&&o.a&&o.b){const x0=Math.min(o.a.x,o.b.x),x1=Math.max(o.a.x,o.b.x),y0=Math.min(o.a.y,o.b.y),y1=Math.max(o.a.y,o.b.y),cx=(x0+x1)/2,cy=(y0+y1)/2;
+      const L=o.type==='rect'?[{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}]:Array.from({length:48},(_,i)=>({x:cx+(x1-x0)/2*Math.cos(i/48*2*Math.PI),y:cy+(y1-y0)/2*Math.sin(i/48*2*Math.PI)}));
+      out+=`<polygon points="${pts(L)}" fill="none" stroke="${vlEsc(color)}" stroke-width="${sw(o.a)}"/>`;
+      const lb=o.lbl&&[o.lbl.w,o.lbl.h,o.lbl.c].filter(Boolean).join('\n');if(lb)out+=txt({x:cx,y:cy},lb,o.fs||40,color,0)}
+    else if(o.type==='poly'&&o.pts&&o.pts.length>1){const closed=!o.open&&o.pts.length>2;out+=closed?`<polygon points="${pts(o.pts)}" fill="${vlEsc(color)}" fill-opacity=".18" stroke="${vlEsc(color)}" stroke-width="${sw(o.pts[0])}"/>`:`<polyline points="${pts(o.pts)}" fill="none" stroke="${vlEsc(color)}" stroke-width="${sw(o.pts[0])}"/>`;
+      if(closed&&o.val)out+=txt(centroid(o.pts),o.val,o.fs||40,color,0)}
+    else if(o.type==='angle'&&o.pts&&o.pts.length>1){out+=`<polyline points="${pts(o.pts)}" fill="none" stroke="${vlEsc(color)}" stroke-width="${sw(o.pts[0])}"/>`;if(o.val&&o.pts[1])out+=txt(o.pts[1],o.val,o.fs||40,color,0)}
+    else if(o.type==='plane'&&o.pts&&o.pts.length===4)out+=`<polygon points="${pts(o.pts)}" fill="none" stroke="${vlEsc(color)}" stroke-width="${sw(o.pts[0])}" stroke-dasharray="${vlN(4*(o.w||3)*sc(o.pts[0]))} ${vlN(3*(o.w||3)*sc(o.pts[0]))}"/>`;
+  }
+  return out;
+}
+
+async function vlBlobB64(blob){const b=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(s)}
+
+/* Devuelve el SVG (texto) de una foto a tamaño real: la foto en «medlom-foto» y las medidas en «medlom-medidas». */
+async function vectorlomSvg({img,W,H,objs,calib,id,name}){
+  const G=vlGeometry(W,H,calib);if(!G)throw Error('Esta foto no tiene escala: pon una medida de referencia o un plano y vuelve a probar');
+  const pic=await vlPhotoImage(img,W,H,G),jpg=await new Promise(r=>pic.toBlob(r,'image/jpeg',.9));if(!jpg)throw Error('No se pudo preparar la foto');
+  const data='data:image/jpeg;base64,'+await vlBlobB64(jpg),w=vlN(G.w),h=vlN(G.h);
+  return`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"${id&&VL_ID.test(id)?` data-medlom-foto="${vlEsc(id)}"`:''} data-medlom-origen="${vlN(G.origen.x)} ${vlN(G.origen.y)}" data-medlom-nombre="${vlEsc(String(name||'Foto').slice(0,120))}">\n`+
+    `<title>${vlEsc(name||'Foto')} · MedLoM</title>\n<g id="medlom-foto"><image x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" href="${data}" xlink:href="${data}"/></g>\n`+
+    `<g id="medlom-medidas" font-family="sans-serif" font-weight="700">${vlMeasures(objs,G)}</g>\n</svg>\n`;
+}
+
+async function openInVectorlom(){
+  if(!rec)return;
+  if(!hasScale()){toast('Esta foto no tiene escala: pon una medida de referencia o un plano y vuelve a probar');return}
+  if(!calib.plane&&!(await dialog('La foto no tiene plano de referencia','Sin plano, el tamaño real solo es exacto si la foto está hecha de frente. Con un plano de referencia, MedLoM la endereza y la medida es exacta en ese plano.',[{id:'y',label:'Abrir igualmente',kind:'primary'},{id:'n',label:'Cancelar'}])==='y'))return;
+  const wait=openModal('<div class="sheet"><h2>Preparando para VectorLoM…</h2><p class="txt">Enderezo la foto a tamaño real y paso las medidas a vectores.</p><div class="spin"></div></div>');await new Promise(r=>setTimeout(r,60));
+  try{
+    const svg=await vectorlomSvg({img:src,W,H,objs,calib,id:rec.id,name:rec.name});
+    const idf=await stageToNative(new Blob([svg],{type:'image/svg+xml'}));
+    await jcall('vectorlomOpen',idf,rec.name||'Foto');
+  }catch(e){toast(e.message||'No se pudo abrir en VectorLoM')}
+  finally{wait.close(true)}
+}
+
+/* ---------- vuelta: el rótulo que manda VectorLoM ---------- */
+function vlReadSvg(text){
+  if(text.length>15*1024*1024)throw Error('El rótulo es demasiado grande');
+  const doc=new DOMParser().parseFromString(text,'image/svg+xml'),root=doc.documentElement;
+  if(!root||root.nodeName.toLowerCase()!=='svg'||doc.getElementsByTagName('parsererror').length)throw Error('El archivo de VectorLoM no es un SVG válido');
+  const mm=v=>{const m=/^\s*([\d.]+)\s*(mm|cm|in|px)?\s*$/i.exec(v||'');if(!m)return NaN;const n=parseFloat(m[1]),u=(m[2]||'px').toLowerCase();return u==='mm'?n:u==='cm'?n*10:u==='in'?n*25.4:n*25.4/96};
+  const nums=v=>String(v||'').trim().split(/[\s,]+/).map(Number);
+  const wmm=mm(root.getAttribute('width')),hmm=mm(root.getAttribute('height')),vb=nums(root.getAttribute('viewBox'));
+  const vbOk=vb.length===4&&vb.every(Number.isFinite)&&vb[2]>0&&vb[3]>0;
+  if(!(wmm>0&&hmm>0))throw Error('El rótulo no trae su tamaño en milímetros');
+  const foto=root.getAttribute('data-medlom-foto'),og=nums(root.getAttribute('data-medlom-origen')||'0 0'),cj=nums(root.getAttribute('data-medlom-caja'));
+  return{wmm,hmm,vb:vbOk?vb:[0,0,wmm,hmm],foto:foto&&VL_ID.test(foto)?foto:null,origen:og.length===2&&og.every(Number.isFinite)?{x:og[0],y:og[1]}:{x:0,y:0},
+    caja:cj.length===4&&cj.every(Number.isFinite)&&cj[2]>0&&cj[3]>0?{x:cj[0],y:cj[1],w:cj[2],h:cj[3]}:null};
+}
+/* Recorta el SVG a la caja del rótulo, con la caja en mm de página. */
+function vlCropSvg(text,info){
+  const c=info.caja;if(!c)return text;
+  const kx=info.vb[2]/info.wmm,ky=info.vb[3]/info.hmm,vb=[info.vb[0]+c.x*kx,info.vb[1]+c.y*ky,c.w*kx,c.h*ky].map(vlN).join(' ');
+  return text.replace(/<svg\b[^>]*>/i,t=>t.replace(/\s(width|height|viewBox|preserveAspectRatio)\s*=\s*("[^"]*"|'[^']*')/gi,'').replace(/<svg\b/i,`<svg width="${vlN(c.w)}mm" height="${vlN(c.h)}mm" viewBox="${vb}" preserveAspectRatio="none"`));
+}
+async function vlWaitRot(){for(let i=0;i<150;i++){if(rotReady&&window.rotulomSession?.openPhotoDoc&&window.rotulomMockup?.addDesign)return;await new Promise(r=>setTimeout(r,200))}throw Error('No se pudo abrir Rotulación')}
+
+let vlAsking=false;
+window.__vlPend=async function(){
+  if(vlAsking)return;let p=false;try{p=!!(NATIVE&&NATIVE.vectorlomPending&&NATIVE.vectorlomPending())}catch(e){}
+  if(!p)return;vlAsking=true;
+  try{
+    const r=await dialog('Rótulo de VectorLoM','VectorLoM ha enviado un rótulo. ¿Lo coloco en el mockup de Rotulación?',[{id:'y',label:'Colocar',kind:'primary'},{id:'n',label:'Descartar'}]);
+    if(r!=='y'){try{NATIVE.vectorlomClear()}catch(e){}return}
+    const t=await jcall('vectorlomTake'),text=await (await fetch(t.url)).text(),info=vlReadSvg(text);
+    let photo=info.foto?await getOne('photos',info.foto).catch(()=>null):null;if(photo&&!photo.img){try{await ready(photo)}catch(e){photo=null}}
+    let quad=null,base=null;
+    if(photo&&photo.img){
+      const G=vlGeometry(photo.w,photo.h,photo.calib);
+      if(G&&info.caja){/* las coordenadas de página de VectorLoM pasan a las de esta foto: página → plano (− origen recibido) → página de MedLoM */
+        const sh={x:G.origen.x-info.origen.x,y:G.origen.y-info.origen.y},c=info.caja;
+        quad=[{x:c.x,y:c.y},{x:c.x+c.w,y:c.y},{x:c.x+c.w,y:c.y+c.h},{x:c.x,y:c.y+c.h}].map(q=>G.back({x:q.x+sh.x,y:q.y+sh.y}));
+        if(quad.some(q=>!Number.isFinite(q.x)||!Number.isFinite(q.y)))quad=null}
+      const pl=photo.calib&&photo.calib.plane;
+      base={blob:photo.img,name:photo.name||'Foto',plane:pl&&pl.w>0?{width:pl.w*TOMM[pl.unit||'mm']/10,height:pl.h*TOMM[pl.unit||'mm']/10,pts:pl.pts}:null,w:photo.w,h:photo.h};
+    }
+    openRotulacion();await vlWaitRot();
+    if(base){const s=await window.rotulomSession.openPhotoDoc(base.blob,base.name,base.plane,base.w,base.h);if(quad)quad=quad.map(q=>({x:q.x*s,y:q.y*s}))}
+    else if(!window.rotulomSession.currentBase()){toast('Abre una foto o una plantilla en Rotulación y vuelve a enviar el rótulo');return}
+    window.rotulomMockup.open();
+    const file=new File([vlCropSvg(text,info)],'Rótulo de VectorLoM.svg',{type:'image/svg+xml'});
+    await window.rotulomMockup.addDesign(file,{quad,noTrim:!!info.caja,realCm:info.caja?{w:info.caja.w/10,h:info.caja.h/10}:{w:info.wmm/10,h:info.hmm/10}});
+    toast(quad?'Rótulo colocado en su sitio y a su tamaño':info.foto&&!photo?'No encuentro la foto en este móvil: el rótulo entra como un diseño más':'Rótulo añadido al mockup');
+  }catch(e){toast(e.message||'No se pudo colocar el rótulo')}
+  finally{vlAsking=false}
+};
+setTimeout(()=>window.__vlPend(),1500);
 /* ================= start ================= */
 (async()=>{
   await idbOpen();

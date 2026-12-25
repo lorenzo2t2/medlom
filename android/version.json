@@ -1,12 +1,13 @@
 {
- "versionCode": 156,
- "versionName": "0.65.1",
+ "versionCode": 157,
+ "versionName": "0.66.0",
  "apk": "MedLoM.apk",
- "size": 40031932,
- "sha256": "6b480f70e12536e89ae68f23b7cf0cd17b594573b1cc59b7f782278dc18fa29f",
+ "size": 40041585,
+ "sha256": "63aa46f804be63e0b770aeed395a0bf4b2b3aee4525867eea601bf0f50467ac9",
  "notes": [
-  "Servidor de casa: ahora se puede vincular desde la app Mi servidor de este movil (si eres administrador): Administrar > Vincular MedLoM en este movil. MedLoM pregunta antes de vincular.",
-  "Solo acepta el aviso si viene de la app Mi servidor autentica (se comprueba su firma). El codigo sirve una vez y caduca en pocos minutos.",
-  "La foto del QR sigue funcionando como alternativa."
+  "Nuevo: Abrir en VectorLoM. En una foto con escala (Mas opciones de la foto) se abre en VectorLoM a tamano real, enderezada por el plano de referencia y con las medidas encima, para dibujar el rotulo a su medida.",
+  "Nuevo: el rotulo vuelve desde VectorLoM (Archivo > Enviar a MedLoM) y MedLoM lo coloca solo en el mockup de Rotulacion, sobre la misma foto, en su sitio, a su tamano y con la perspectiva. Tamano real usa la medida exacta del rotulo.",
+  "Solo se envia a la VectorLoM original y solo se acepta lo que llega de ella (se comprueba su firma). MedLoM pregunta antes de colocarlo.",
+  "Solo en la app de Android."
  ]
 }

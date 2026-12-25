@@ -707,7 +707,9 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   function refreshMaterials(){materials=JSON.parse(localStorage.getItem('rotulom-materials')||'[]');materialLibrary();}
   async function jobThumbnail(){const d=current();if(!d)return null;const image=document.createElement('canvas'),scale=Math.min(360/d.image.width,280/d.image.height,1);image.width=Math.max(1,Math.round(d.image.width*scale));image.height=Math.max(1,Math.round(d.image.height*scale));const g=image.getContext('2d');g.drawImage(d.image,0,0,image.width,image.height);g.strokeStyle='#27b778';g.lineWidth=2;for(const z of d.zones)g.strokeRect(z.x*scale,z.y*scale,z.w*scale,z.h*scale);return new Promise(resolve=>image.toBlob(resolve,'image/jpeg',.85));}
   function jobSummary(){const c=cost(),v=sourceVehicle();return{documents:state.docs.length,vehicle:v?v.make+' '+v.model:'',area:c.area||0,material:c.material?.name||'',price:c.ready?c.value:null};}
-  window.rotulomSession={measure:(d,z)=>{try{return measured(d,z)}catch(e){return null}},export:exportSession,import:importSession,refreshMaterials,thumbnail:jobThumbnail,summary:jobSummary,pdfEngine:loadPdfEngine,currentBase:()=>{const d=current();return d?{image:d.image,name:d.name,template:!!d.templatePlane&&!d.pdf,doc:d}:null;}};
+  /* MedLoM abre aquí una de sus fotos (para colocar un rótulo de VectorLoM). plane: {width,height en cm, pts en px de la foto}. Devuelve la escala aplicada a la foto. */
+  async function openPhotoDoc(blob,name,plane,ow,oh){const im=await createImageBitmap(blob),s=Math.min(2600/im.width,2600/im.height,Math.sqrt(5000000/(im.width*im.height)),1),image=document.createElement('canvas');image.width=Math.round(im.width*s);image.height=Math.round(im.height*s);const b=image.getContext('2d',{willReadFrequently:true});b.drawImage(im,0,0,image.width,image.height);const kx=image.width/(ow||im.width),ky=image.height/(oh||im.height);im.close();const d={kind:'photo',name:name||'Foto',image,vehicle:$('designVehicle').value,side:$('photoSide').value||'lateral',zones:[],points:[],knownCm:0,extent:window.rotulomFindVehicleExtent(b.getImageData(0,0,image.width,image.height))};if(plane&&plane.width>0&&plane.height>0&&plane.pts?.length===4){d.plane={width:plane.width,height:plane.height,pts:plane.pts.map(p=>({x:p.x*kx,y:p.y*ky}))};d.referenceConfirmed=true;d.manual=true;}state.docs.push(d);activate(state.docs.length-1);analyzeViews(d);return(kx+ky)/2;}
+  window.rotulomSession={openPhotoDoc,measure:(d,z)=>{try{return measured(d,z)}catch(e){return null}},export:exportSession,import:importSession,refreshMaterials,thumbnail:jobThumbnail,summary:jobSummary,pdfEngine:loadPdfEngine,currentBase:()=>{const d=current();return d?{image:d.image,name:d.name,template:!!d.templatePlane&&!d.pdf,doc:d}:null;}};
   window.rotulomSimpleCalculation={getTotals:total,getCost:cost};
 })();
 
@@ -812,7 +814,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   await page.render({canvasContext:c.getContext('2d'),viewport:vp,background:'rgba(0,0,0,0)'}).promise;
   return{canvas:trim(c),pages:doc.numPages};
  }
- async function rasterSvg(file){
+ async function rasterSvg(file,noTrim){
   let text=await file.text();const original=text;
   if(text.length>12*1024*1024)throw Error('El SVG es demasiado grande');
   const root=/<svg\b[^>]*>/i.exec(text);if(!root)throw Error('El SVG no es válido');
@@ -825,7 +827,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   const url=URL.createObjectURL(new Blob([text],{type:'image/svg+xml'}));
   try{
    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('No se pudo leer el SVG'));i.src=url;});
-   const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0,W,H);return{canvas:trim(c),svg:original.length<=5*1024*1024?original:null};
+   const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0,W,H);return{canvas:noTrim?c:trim(c),svg:original.length<=5*1024*1024?original:null};
   }finally{URL.revokeObjectURL(url);}
  }
  async function rasterImage(file){
@@ -839,19 +841,20 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
   for(let i=0;i<d.length;i+=4){const m=Math.min(d[i],d[i+1],d[i+2]);if(m>=246)d[i+3]=0;else if(m>225)d[i+3]=Math.round(d[i+3]*(246-m)/21);}
   x.putImageData(im,0,0);L.view=c;
  }
- async function addFile(file){
+ async function addFile(file,opts){opts=opts||{};
   if(state.busy)return;
   if(state.layers.length>=MAX_LAYERS){alert('Puedes poner hasta '+MAX_LAYERS+' diseños. Quita alguno primero.');return;}
   if(file.size>60*1024*1024){alert('El archivo supera 60 MB');return;}
   state.busy=true;const hint=$('mkHint');hint.hidden=false;hint.textContent='Preparando el diseño…';
   try{
    const name=file.name||'Diseño',type=file.type||'',isPdf=type==='application/pdf'||/\.pdf$/i.test(name),isSvg=type==='image/svg+xml'||/\.svg$/i.test(name);
-   const r=isPdf?await rasterPdf(file):isSvg?await rasterSvg(file):await rasterImage(file);
+   const r=isPdf?await rasterPdf(file):isSvg?await rasterSvg(file,opts.noTrim):await rasterImage(file);
    const src=r.canvas,aspect=src.height/src.width,B=state.base;
    let w=B.w*.42;if(w*aspect>B.h*.7)w=B.h*.7/aspect;
    const L={name,src,view:src,w,h:w*aspect,cx:B.w/2,cy:B.h/2,rot:0,op:1,real:1,noWhite:false,off:new Float32Array(2*(COLS+1)*(ROWS+1))};
    L.blob=await new Promise(res=>src.toBlob(res,'image/png'));if(r.svg)L.svg=r.svg;
-   state.layers.push(L);state.sel=state.layers.length-1;hint.hidden=true;sync();draw();touch();
+   const q=opts.quad;if(q&&q.length===4&&q.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))){/* colocado en su sitio: el centro y el tamaño de la caja, y la malla sigue la perspectiva */const xs=q.map(p=>p.x),ys=q.map(p=>p.y);L.cx=(Math.min(...xs)+Math.max(...xs))/2;L.cy=(Math.min(...ys)+Math.max(...ys))/2;L.w=Math.max(1,(Math.hypot(q[1].x-q[0].x,q[1].y-q[0].y)+Math.hypot(q[2].x-q[3].x,q[2].y-q[3].y))/2);L.h=Math.max(1,(Math.hypot(q[3].x-q[0].x,q[3].y-q[0].y)+Math.hypot(q[2].x-q[1].x,q[2].y-q[1].y))/2);applyPerspective(L,q);}if(opts.realCm&&opts.realCm.w>0&&opts.realCm.h>0)L.realCm={w:opts.realCm.w,h:opts.realCm.h,w0:L.w};
+   state.layers.push(L);state.sel=state.layers.length-1;hint.hidden=true;sync();draw();touch();return L;
    if(r.pages>1)alert('El PDF tiene '+r.pages+' páginas; se ha usado la primera.');
   }catch(err){hint.textContent=err.message||'No se pudo abrir el diseño';alert('No se pudo abrir el diseño: '+(err.message||err));}
   finally{state.busy=false;if(state.layers.length)hint.hidden=true;}
@@ -1188,6 +1191,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
     Se guarda el diseño recto, sin curvas ni giro, en un SVG con el ancho y el alto en milímetros. Si era un SVG sigue siendo vectorial. */
  const realFmt=v=>(Math.round(v*10)/10).toLocaleString('es-ES');
  function realSizeOf(L){
+  if(L.realCm){const k=L.w/(L.realCm.w0||L.w);return{w:L.realCm.w*k,h:L.realCm.h*k};}/* medida exacta que trajo el archivo (VectorLoM) */
   if(!state.doc||!S.measure)return null;
   let z={x:L.cx-L.w/2,y:L.cy-L.h/2,w:L.w,h:L.h};
   if(curved(L)){const P=gridPoints(L),xs=P.map(p=>p.x),ys=P.map(p=>p.y),x0=Math.min(...xs),y0=Math.min(...ys);z={x:x0,y:y0,w:Math.max(...xs)-x0,h:Math.max(...ys)-y0};}
@@ -1249,7 +1253,7 @@ const status=$('recognitionStatus'),onDl=e=>{const p=e.detail;if(p.total&&p.done
  }
  const btn=document.createElement('button');btn.type='button';btn.id='openMockup';btn.className='tool-button';btn.textContent='🖼 Mockup con diseño';
  btn.onclick=open;$('clearZones').after(btn);
- window.rotulomMockup={open,close,isOpen:()=>!!ov&&!ov.hidden};
+ window.rotulomMockup={open,close,isOpen:()=>!!ov&&!ov.hidden,addDesign:(file,opts)=>addFile(file,opts)};
 })();
 
 ;
