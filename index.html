@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.66.8";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.66.9";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4666,7 +4666,7 @@ function openCasaConnect(){
     ${PCNAT?`<div class="col"><span>${PCNAT?'Pega aquí el enlace de «Conectar MedLoM»':'Enlace para vincular'}</span><div class="row" style="gap:8px;align-items:stretch"><input type="text" id="scLink" placeholder="servidorcasa://vincular?…" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button type="button" class="btn ${PCNAT?'primary':'ghost'}" id="scLinkGo">Conectar</button></div></div>`:''}
     <ol class="steps">
       <li>${PCNAT?'Conecta este ordenador a la <b>red de casa</b> (wifi o cable).':'Conecta este móvil al <b>wifi de casa</b>.'}</li>
-      <li>${PCNAT?'En el PC, abre el programa de tu servidor privado, entra en <b>Ajustes</b> y pulsa <b>Conectar MedLoM</b>: saldrá un enlace.':'En <b>Servidor privado</b>, en el portátil, pulsa <b>Vincular un móvil</b>: saldrá un código QR.'}</li>
+      <li>${PCNAT?'En <b>Servidor privado</b>, en el PC, entra en <b>Ajustes</b> y pulsa <b>Conectar MedLoM</b>: saldrá un enlace.':'En <b>Servidor privado</b>, en el portátil, pulsa <b>Vincular un móvil</b>: saldrá un código QR.'}</li>
       <li>${PCNAT?'Copia el enlace, pégalo arriba (<b>Ctrl+V</b>) y pulsa <b>Conectar</b>. Si te sale un código QR, elige una captura o pégala.':'Haz una foto al código, o elige una captura de pantalla donde se vea. Si tienes el enlace, pégalo aquí abajo y pulsa <b>Conectar</b>.'}</li>
     </ol>
     ${PCNAT?'':'<p class="txt">Si eres administrador, es más fácil: en <b>Mi servidor</b>, en este móvil, entra en <b>Servidor</b> → <b>Aparatos</b> y pulsa <b>Vincular MedLoM en este móvil</b>.</p>'}

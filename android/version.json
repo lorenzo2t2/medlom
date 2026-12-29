@@ -1,13 +1,11 @@
 {
- "versionCode": 165,
- "versionName": "0.66.8",
+ "versionCode": 166,
+ "versionName": "0.66.9",
  "apk": "MedLoM.apk",
- "size": 40044019,
- "sha256": "e7bdd90c8622e25f30c18e1c285a7228ac4f167362acff794237db34cefec192",
+ "size": 40046680,
+ "sha256": "76049ceff363438b4f2a707fd2153f7647e08bd7dbb4b39b63573c87db5b1035",
  "notes": [
-  "Servidor privado: la sincronizacion ya no se corta. Si una foto falla, queda pendiente y lo demas se guarda igual; las sustituciones de archivos no dejan huecos (si algo falla se recupera el anterior) y se limpian los restos de subidas cortadas.",
-  "Fotos con el mismo nombre en un proyecto: cada una tiene su copia con medidas (2), (3)...",
-  "Los textos dicen en que aplicacion esta cada boton del servidor privado.",
-  "MedLoM para Windows: Google Drive con inicio de sesion en tu navegador."
+  "Servidor privado: los restos de subidas cortadas solo se apartan cuando la foto ya esta bien guardada; si otro aparato cambia el mismo archivo a la vez se conservan las dos versiones; y si falla la conexion se reintenta antes de rendirse.",
+  "Textos: Servidor privado, en el PC (Ajustes, Conectar MedLoM); Mi servidor, en el movil; Servidor privado, en el portatil."
  ]
 }
