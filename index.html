@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.66.5";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.66.6";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4660,29 +4660,38 @@ function openCasaConnect(){
     <p class="txt">MedLoM guardará tus fotos y proyectos en tu servidor privado, en la carpeta «${esc((SET.cloudFolder||'MedLoM').trim()||'MedLoM')}». Desde ahí también entran en la copia del router.</p>
     <ol class="steps">
       <li>${PCNAT?'Conecta este ordenador a la <b>red de casa</b> (wifi o cable).':'Conecta este móvil al <b>wifi de casa</b>.'}</li>
-      <li>${PCNAT?'Abre <b>Servidor privado</b> → Ajustes y pulsa <b>Conectar MedLoM</b>: saldrá un código QR.':'En «Mi servidor», pulsa <b>Vincular un móvil</b>: saldrá un código QR.'}</li>
-      <li>${PCNAT?'Haz una foto o una captura del código y elígela aquí, o pégala con <b>Ctrl+V</b>.':'Haz una foto al código, o elige una captura de pantalla donde se vea.'}</li>
+      <li>${PCNAT?'Abre <b>Servidor privado</b> → Ajustes y pulsa <b>Conectar MedLoM</b>: saldrá un enlace.':'En «Mi servidor», pulsa <b>Vincular un móvil</b>: saldrá un código QR.'}</li>
+      <li>${PCNAT?'Copia el enlace y pégalo aquí abajo (<b>Ctrl+V</b>). Si te sale un código QR, elige una captura o pégala.':'Haz una foto al código, o elige una captura de pantalla donde se vea. Si tienes el enlace, pégalo aquí abajo.'}</li>
     </ol>
     ${PCNAT?'':'<p class="txt">Si eres administrador y tienes la app <b>Mi servidor</b> en este móvil, es más fácil: en ella entra en <b>Servidor</b> → <b>Aparatos</b> y pulsa <b>Vincular MedLoM en este móvil</b>.</p>'}
+    <label class="col"><span>Enlace para vincular</span><input type="text" id="scLink" placeholder="servidorcasa://vincular?…" autocomplete="off" spellcheck="false"></label>
     <p class="note" id="scMsg" hidden></p>
     <input type="file" id="scFile" accept="image/*" capture="environment" hidden><input type="file" id="scPick" accept="image/*" hidden>
     <div class="row"><button type="button" class="btn ghost" data-c>Cancelar</button><button type="button" class="btn ${PCNAT?'primary':'ghost'}" id="scImg">Elegir imagen</button><button type="button" class="btn primary" id="scGo"${PCNAT?' hidden':''}>Hacer foto del código</button></div></div>`);
-  const w=m.wrap,msg=w.querySelector('#scMsg'),go=w.querySelector('#scGo'),inp=w.querySelector('#scFile'),pick=w.querySelector('#scPick'),img=w.querySelector('#scImg');
+  const w=m.wrap,link=w.querySelector('#scLink'),msg=w.querySelector('#scMsg'),go=w.querySelector('#scGo'),inp=w.querySelector('#scFile'),pick=w.querySelector('#scPick'),img=w.querySelector('#scImg');
   const say=(t,bad)=>{msg.hidden=!t;msg.textContent=t||'';msg.style.color=bad?'var(--danger)':''};
   w.querySelector('[data-c]').onclick=()=>m.close();
   go.onclick=()=>{inp.value='';inp.click()};
   img.onclick=()=>{pick.value='';pick.click()};
-  const read=async el=>{const f=el.files&&el.files[0];if(!f)return;
-    go.disabled=img.disabled=true;go.textContent='Leyendo el código…';say(PCNAT?'Leyendo el código…':'');
+  const LINK=/^servidorcasa:\/\/vincular\?\S+$/;let busy=false;
+  const pair=async(getText,leyendo)=>{if(busy)return;busy=true;
+    go.disabled=img.disabled=link.disabled=true;go.textContent=leyendo?'Leyendo el código…':'Vinculando…';say(leyendo?'Leyendo el código…':'Vinculando…');
     try{
-      const q=PCNAT?await casaCall('casaReadQr',new Uint8Array(await f.arrayBuffer())):await jcall('casaReadQr',await stageToNative(f));
-      go.textContent='Vinculando…';if(PCNAT)say('Vinculando…');
-      const r=await casaCall('casaPair',q.text);
+      const text=await getText();
+      go.textContent='Vinculando…';say('Vinculando…');
+      const r=await casaCall('casaPair',text);
       m.close(true);SET.casa={name:r.name||''};saveSettings();toast('Servidor privado vinculado'+(r.name?': '+r.name:''));renderSettings();syncCasa(true);
-    }catch(e){go.disabled=img.disabled=false;go.textContent='Hacer otra foto';say(e.message||'No se pudo vincular',true)}};
+    }catch(e){go.disabled=img.disabled=link.disabled=false;go.textContent='Hacer otra foto';say(e.message||'No se pudo vincular',true)}
+    busy=false};
+  const read=el=>{const f=el.files&&el.files[0];if(!f)return;
+    pair(async()=>(PCNAT?await casaCall('casaReadQr',new Uint8Array(await f.arrayBuffer())):await jcall('casaReadQr',await stageToNative(f))).text,true)};
+  /* el enlace pegado vincula solo; con Intro también */
+  const tryLink=()=>{const t=link.value.trim();if(LINK.test(t))pair(async()=>t);else if(t)say('Eso no es el enlace para vincular: empieza por servidorcasa://vincular?',true)};
+  link.oninput=()=>{if(LINK.test(link.value.trim()))tryLink()};
+  link.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();tryLink()}};
   inp.onchange=()=>read(inp);pick.onchange=()=>read(pick);
   /* en el ordenador, una captura copiada se pega con Ctrl+V */
-  if(PCNAT){const paste=e=>{const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();read({files:[it.getAsFile()]})};document.addEventListener('paste',paste);new MutationObserver((ms,o)=>{if(!w.isConnected){document.removeEventListener('paste',paste);o.disconnect()}}).observe(document.body,{childList:true})}
+  if(PCNAT){const paste=e=>{if(e.target===link)return;const tx=(e.clipboardData&&e.clipboardData.getData('text')||'').trim();if(LINK.test(tx)){e.preventDefault();link.value=tx;tryLink();return}const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();read({files:[it.getAsFile()]})};document.addEventListener('paste',paste);new MutationObserver((ms,o)=>{if(!w.isConnected){document.removeEventListener('paste',paste);o.disconnect()}}).observe(document.body,{childList:true})}
 }
 /* Vínculo que llega desde la app «Mi servidor» de este móvil (solo administradores). */
 let casaAsking=false;
