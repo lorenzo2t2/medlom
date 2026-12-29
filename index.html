@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.66.4";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.66.5";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4642,6 +4642,7 @@ const CASA={id:'casa',name:'Servidor privado',set:'casa',state:'',msg:'',busy:fa
 async function syncCasa(manual){
   if(CASA.busy){CASA.again=true;return}
   let r=null;try{r=await casaCall('casaPing')}catch(e){if(e.auth){setPv(CASA,'error','vuelve a vincular el servidor privado');if(manual)toast('El servidor privado ya no reconoce este móvil: vuelve a vincularlo');return}}
+  if(r&&!r.reach&&r.changed){setPv(CASA,'error','el servidor privado ha cambiado: vuelve a vincularlo');if(manual)toast('El servidor privado ha cambiado (tiene otro certificado): desvincúlalo y vuelve a vincularlo');return}
   if(!r||!r.reach){setPv(CASA,'wait','Fuera de casa: se guardará al volver a la wifi de casa');if(manual)toast('No encuentro el servidor privado. ¿Estás en el wifi de casa?');return}
   if(r.disk===false){setPv(CASA,'error','el servidor privado no tiene el disco conectado');if(manual)toast('El servidor privado no tiene el disco conectado');return}
   if(r.name&&(SET.casa||{}).name!==r.name){SET.casa={...(SET.casa||{}),name:r.name};saveSettings()}

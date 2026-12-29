@@ -1,10 +1,10 @@
 {
- "versionCode": 161,
- "versionName": "0.66.4",
+ "versionCode": 162,
+ "versionName": "0.66.5",
  "apk": "MedLoM.apk",
- "size": 40042070,
- "sha256": "b2fc4a9d89af0e9a901ed226028d7d4b425ec377dda863dd8107d3317cb9706c",
+ "size": 40042215,
+ "sha256": "5028cb9b9156c2878d937ff90f88a59e9253d48a204717cace04b1bc27208d43",
  "notes": [
-  "Android: para vincular, vuelve a indicar Vincular un movil, o Vincular MedLoM en este movil en Mi servidor (Servidor, Aparatos). Conectar MedLoM es solo para Windows."
+  "Si el servidor privado cambia (otro certificado, por ejemplo al pasar de la tablet al portatil), MedLoM lo dice y pide volver a vincularlo, en vez de decir que no lo encuentra. Sigue sin aceptarlo por seguridad."
  ]
 }
