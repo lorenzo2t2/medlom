@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.66.7";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.66.8";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1484,6 +1484,8 @@ try{if(!SET.style){const s=JSON.parse(localStorage.getItem('cotafoto-style'));if
 const NATIVE=window.MedLoMAndroid||null;
 /* MedLoM para Windows: solo trae lo nativo del servidor privado. */
 const PCNAT=!NATIVE&&window.MedLoMPC||null;
+/* y Google Drive con el inicio de sesión de app de escritorio (el de la web no vale fuera de https) */
+const PCDRIVE=!!(PCNAT&&PCNAT.driveAvailable&&(()=>{try{return PCNAT.driveAvailable()}catch(e){return false}})());
 const WEBAPP=!NATIVE&&!!window.MEDLOM_PWA;
 const CAN_SYNC=!!NATIVE||WEBAPP;
 /* custom look: colors, fonts and buttons */
@@ -3748,16 +3750,18 @@ $('#settings').addEventListener('click',async e=>{
   if(ca){const a=ca.dataset.casa;
     if(a==='connect')openCasaConnect();
     else if(a==='sync')syncAll(true);
-    else if(a==='off'){const r=await dialog('¿Desvincular el servidor privado?','Lo que ya está en el servidor privado se queda allí. MedLoM dejará de guardar sus fotos y proyectos en el servidor privado desde este móvil.',[{id:'y',label:'Desvincular',kind:'danger'},{id:'n',label:'Cancelar'}]);if(r==='y'){try{await(PCNAT?PCNAT.casa('casaSignOut',[]):nativeAsync('casaSignOut'))}catch(err){}SET.casa={};saveSettings();CASA.state='';CASA.msg='';renderSettings();toast('Servidor privado desvinculado')}}
+    else if(a==='off'){const r=await dialog('¿Desvincular tu servidor privado?','Lo que ya está en tu servidor privado se queda allí. MedLoM dejará de guardar sus fotos y proyectos en tu servidor privado desde este móvil.',[{id:'y',label:'Desvincular',kind:'danger'},{id:'n',label:'Cancelar'}]);if(r==='y'){try{await(PCNAT?PCNAT.casa('casaSignOut',[]):nativeAsync('casaSignOut'))}catch(err){}SET.casa={};saveSettings();CASA.state='';CASA.msg='';renderSettings();toast('Servidor privado desvinculado')}}
     return}
   const da=e.target.closest('[data-drive]');
   if(da){const a=da.dataset.drive;
-    if(a==='connect'&&WEBAPP){if(!SET.gWebClient){openGWebSetup();return}try{await gwRequest('consent');SET.gweb={on:1};SET.drive={};saveSettings();toast('Google Drive conectado');renderSettings();GW.gesture=true;syncAll(true).finally(()=>GW.gesture=false)}catch(err){toast('No se pudo conectar: '+err.message)}}
+    if(a==='connect'&&PCDRIVE){da.disabled=true;toast('Inicia sesión en el navegador y vuelve a MedLoM');const r=await PCNAT.drive('signIn',[]);da.disabled=false;if(r&&r.ok){SET.drive={};saveSettings();toast('Google Drive conectado');renderSettings();syncAll(true)}else toast(r&&/cancelado/i.test(r.error)?r.error:'No se pudo conectar: '+(r&&r.error||'error'))}
+    else if(a==='sync'&&PCDRIVE)syncAll(true);
+    else if(a==='connect'&&WEBAPP){if(!SET.gWebClient){openGWebSetup();return}try{await gwRequest('consent');SET.gweb={on:1};SET.drive={};saveSettings();toast('Google Drive conectado');renderSettings();GW.gesture=true;syncAll(true).finally(()=>GW.gesture=false)}catch(err){toast('No se pudo conectar: '+err.message)}}
     else if(a==='setup')openGWebSetup();
     else if(a==='sync'&&WEBAPP){GW.gesture=true;try{if(!(GW.token&&Date.now()<GW.exp))await gwRequest('')}catch(err){GW.gesture=false;toast('No se pudo renovar el acceso: '+err.message);return}syncAll(true).finally(()=>GW.gesture=false)}
     else if(a==='connect'){try{NATIVE.driveSignIn();toast('Inicia sesión en el navegador y vuelve a MedLoM')}catch(err){toast('No se pudo abrir el navegador')}}
     else if(a==='sync')syncAll(true);
-    else if(a==='off'){const r=await dialog('¿Desconectar Google Drive?','Las fotos que ya están en Drive se quedan allí. MedLoM dejará de sincronizar en este móvil.',[{id:'y',label:'Desconectar',kind:'danger'},{id:'n',label:'Cancelar'}]);if(r==='y'){try{if(WEBAPP){if(GW.token&&window.google)google.accounts.oauth2.revoke(GW.token,()=>{});GW.token=null;SET.gweb=null}else NATIVE.driveSignOut()}catch(err){}SET.drive={};saveSettings();DRIVE.state='';DRIVE.msg='';renderSettings()}}
+    else if(a==='off'){const r=await dialog('¿Desconectar Google Drive?','Las fotos que ya están en Drive se quedan allí. MedLoM dejará de sincronizar en '+(PCNAT?'este ordenador':'este móvil')+'.',[{id:'y',label:'Desconectar',kind:'danger'},{id:'n',label:'Cancelar'}]);if(r==='y'){try{if(PCDRIVE)await PCNAT.drive('signOut',[]);else if(WEBAPP){if(GW.token&&window.google)google.accounts.oauth2.revoke(GW.token,()=>{});GW.token=null;SET.gweb=null}else NATIVE.driveSignOut()}catch(err){}SET.drive={};saveSettings();DRIVE.state='';DRIVE.msg='';renderSettings()}}
     return}
   const cb=e.target.closest('[data-cloud]');
   if(cb){const id=cb.dataset.cloud,c=CLOUDS.find(x=>x.id===id);
@@ -3855,7 +3859,7 @@ function addTomb(type,id){if(!CAN_SYNC)return;const it=(type==='photo'?store.pho
 function cloudsOn(){const l=[];if(driveOn())l.push('gdrive');if(jottaOn())l.push('jotta');if(casaOn())l.push('casa');return l}
 function tombsFor(pv){return tomb().filter(t=>!(t.done&&t.done[pv]))}
 function tombsDone(pv,list){list.forEach(t=>{t.done={...(t.done||{}),[pv]:1}});const on=cloudsOn();SET.tomb=tomb().filter(t=>!on.every(c=>t.done&&t.done[c])&&Date.now()-t.at<90*864e5);saveSettings()}
-function driveOn(){if(WEBAPP)return !!(SET.gweb&&SET.gweb.on&&SET.gWebClient);try{return !!(NATIVE&&NATIVE.driveConnected&&NATIVE.driveConnected())}catch(e){return false}}
+function driveOn(){if(PCDRIVE){try{return !!PCNAT.driveConnected()}catch(e){return false}}if(WEBAPP)return !!(SET.gweb&&SET.gweb.on&&SET.gWebClient);try{return !!(NATIVE&&NATIVE.driveConnected&&NATIVE.driveConnected())}catch(e){return false}}
 /* Google sign-in for the web app (Google Identity Services, token in memory, 1 hour) */
 const GW={token:null,exp:0,client:null};
 /* el script de Google solo se carga cuando hace falta Drive: sin Drive, Google no sabe cuándo abres la app */
@@ -3868,7 +3872,7 @@ function ago(t){if(!t)return'nunca';const m=Math.round((Date.now()-t)/60000);if(
 function driveRow(c){
   const on=driveOn(),st=DRIVE.state;
   let status=on?(st==='busy'?'Sincronizando…':st==='error'?'Error: '+DRIVE.msg:st==='wait'?DRIVE.msg:`Conectado · sincronizado ${ago(SET.drive&&SET.drive.lastSync)}`):'Sin conectar';
-  const btns=on?`<button class="btn primary" data-drive="sync" ${st==='busy'?'disabled':''}>Sincronizar</button><button class="btn ghost" data-drive="off">Desconectar</button>`:`<button class="btn primary" data-drive="connect">Conectar</button>${WEBAPP&&SET.gWebClient?'<button class="btn ghost" data-drive="setup">ID</button>':''}`;
+  const btns=on?`<button class="btn primary" data-drive="sync" ${st==='busy'?'disabled':''}>Sincronizar</button><button class="btn ghost" data-drive="off">Desconectar</button>`:`<button class="btn primary" data-drive="connect">Conectar</button>${WEBAPP&&!PCDRIVE&&SET.gWebClient?'<button class="btn ghost" data-drive="setup">ID</button>':''}`;
   return`<div class="srow"><span class="cloudic" style="background:${c.bg}">${c.ini}</span><div class="sl"><b>${c.name}</b><small class="status ${on&&st!=='error'?'on':''}" id="driveStatus">${esc(status)}</small>${on&&SET.drive&&SET.drive.email?`<small>${esc(SET.drive.email)}</small>`:''}</div><div class="row">${btns}</div></div>`;
 }
 function openGWebSetup(){
@@ -3887,7 +3891,8 @@ window.__medlomDriveAuth=r=>{
   else{const e=(r&&r.error)||'';toast(/access_denied/.test(e)?'Has cancelado el acceso a Google Drive':'No se pudo conectar: '+e)}
   if(!$('#settings').hidden)renderSettings();
 };
-async function gToken(force){if(WEBAPP){if(!force&&GW.token&&Date.now()<GW.exp)return GW.token;if(GW.gesture)return gwRequest('');const e=new Error('Toca «Sincronizar» para renovar el acceso a Google Drive');e.wait=true;throw e}
+async function gToken(force){if(PCDRIVE){const r=await PCNAT.drive('token',[!!force]);if(!r||!r.ok){const e=new Error(r&&r.error||'token');e.auth=!!(r&&r.auth===false);throw e}return r.token}
+  if(WEBAPP){if(!force&&GW.token&&Date.now()<GW.exp)return GW.token;if(GW.gesture)return gwRequest('');const e=new Error('Toca «Sincronizar» para renovar el acceso a Google Drive');e.wait=true;throw e}
   const r=await nativeAsync('driveToken',!!force);if(!r||!r.ok){const e=new Error(r&&r.error||'token');e.auth=!!(r&&r.auth===false);throw e}return r.token}
 async function gfetch(url,opt={},retry=true){
   const t=await gToken(false);
@@ -4638,33 +4643,33 @@ const CASA={id:'casa',name:'Servidor privado',set:'casa',state:'',msg:'',busy:fa
   async del(p){await casaCall('casaDelete',p)},
   async delDir(p){await casaCall('casaDelete',p)}
 };
-/* El servidor privado solo está en la red de casa: fuera, se espera sin dar error. */
+/* Tu servidor privado solo está en la red de casa: fuera, se espera sin dar error. */
 async function syncCasa(manual){
   if(CASA.busy){CASA.again=true;return}
-  let r=null;try{r=await casaCall('casaPing')}catch(e){if(e.auth){setPv(CASA,'error','vuelve a vincular el servidor privado');if(manual)toast('El servidor privado ya no reconoce este móvil: vuelve a vincularlo');return}}
-  if(r&&!r.reach&&r.changed){setPv(CASA,'error','el servidor privado ha cambiado: vuelve a vincularlo');if(manual)toast('El servidor privado ha cambiado (tiene otro certificado): desvincúlalo y vuelve a vincularlo');return}
-  if(!r||!r.reach){setPv(CASA,'wait','Fuera de casa: se guardará al volver a la wifi de casa');if(manual)toast('No encuentro el servidor privado. ¿Estás en el wifi de casa?');return}
-  if(r.disk===false){setPv(CASA,'error','el servidor privado no tiene el disco conectado');if(manual)toast('El servidor privado no tiene el disco conectado');return}
+  let r=null;try{r=await casaCall('casaPing')}catch(e){if(e.auth){setPv(CASA,'error','vuelve a vincular tu servidor privado');if(manual)toast('Tu servidor privado ya no reconoce este móvil: vuelve a vincularlo');return}}
+  if(r&&!r.reach&&r.changed){setPv(CASA,'error','tu servidor privado ha cambiado: vuelve a vincularlo');if(manual)toast('Tu servidor privado ha cambiado (tiene otro certificado): desvincúlalo y vuelve a vincularlo');return}
+  if(!r||!r.reach){setPv(CASA,'wait',(PCNAT?'Fuera de casa: se guardará al volver a la red de casa':'Fuera de casa: se guardará al volver a la wifi de casa'));if(manual)toast(PCNAT?'No encuentro tu servidor privado. ¿Estás en la red de casa?':'No encuentro tu servidor privado. ¿Estás en el wifi de casa?');return}
+  if(r.disk===false){setPv(CASA,'error','tu servidor privado no tiene el disco conectado');if(manual)toast('Tu servidor privado no tiene el disco conectado');return}
   if(r.name&&(SET.casa||{}).name!==r.name){SET.casa={...(SET.casa||{}),name:r.name};saveSettings()}
   await syncPath(CASA,manual);
 }
 function casaRow(c){
   const on=casaOn(),st=CASA.state,info=SET.casa||{};
-  const status=on?(st==='busy'?'Guardando en el servidor privado…':st==='error'?'Error: '+CASA.msg:st==='wait'?CASA.msg:`Vinculado · al día ${ago(info.lastSync)}`):'Sin vincular';
+  const status=on?(st==='busy'?'Guardando en tu servidor privado…':st==='error'?'Error: '+CASA.msg:st==='wait'?CASA.msg:`Vinculado · al día ${ago(info.lastSync)}`):'Sin vincular';
   const btns=on?`<button class="btn primary" data-casa="sync" ${st==='busy'?'disabled':''}>Sincronizar</button><button class="btn ghost" data-casa="off">Desvincular</button>`:`<button class="btn primary" data-casa="connect">Vincular</button>`;
   let name='';if(on){name=info.name||casaName()}
-  return`<div class="srow"><span class="cloudic" style="background:${c.bg}">${c.ini}</span><div class="sl"><b>${c.name}</b><small class="status ${on&&st!=='error'?'on':''}">${esc(status)}</small><small>${name?esc(name):'Tu servidor privado («Mi servidor»)'}</small></div><div class="row">${btns}</div></div>`;
+  return`<div class="srow"><span class="cloudic" style="background:${c.bg}">${c.ini}</span><div class="sl"><b>${c.name}</b><small class="status ${on&&st!=='error'?'on':''}">${esc(status)}</small><small>${name?esc(name):'Tu servidor privado'}</small></div><div class="row">${btns}</div></div>`;
 }
 function openCasaConnect(){
-  const m=openModal(`<div class="sheet"><h2>Vincular el servidor privado</h2>
+  const m=openModal(`<div class="sheet"><h2>Vincular tu servidor privado</h2>
     <p class="txt">MedLoM guardará tus fotos y proyectos en tu servidor privado, en la carpeta «${esc((SET.cloudFolder||'MedLoM').trim()||'MedLoM')}». Desde ahí también entran en la copia del router.</p>
     ${PCNAT?`<div class="col"><span>${PCNAT?'Pega aquí el enlace de «Conectar MedLoM»':'Enlace para vincular'}</span><div class="row" style="gap:8px;align-items:stretch"><input type="text" id="scLink" placeholder="servidorcasa://vincular?…" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button type="button" class="btn ${PCNAT?'primary':'ghost'}" id="scLinkGo">Conectar</button></div></div>`:''}
     <ol class="steps">
       <li>${PCNAT?'Conecta este ordenador a la <b>red de casa</b> (wifi o cable).':'Conecta este móvil al <b>wifi de casa</b>.'}</li>
-      <li>${PCNAT?'Abre <b>Servidor privado</b> → Ajustes y pulsa <b>Conectar MedLoM</b>: saldrá un enlace.':'En «Mi servidor», pulsa <b>Vincular un móvil</b>: saldrá un código QR.'}</li>
+      <li>${PCNAT?'En el PC, abre el programa de tu servidor privado, entra en <b>Ajustes</b> y pulsa <b>Conectar MedLoM</b>: saldrá un enlace.':'En <b>Servidor privado</b>, en el portátil, pulsa <b>Vincular un móvil</b>: saldrá un código QR.'}</li>
       <li>${PCNAT?'Copia el enlace, pégalo arriba (<b>Ctrl+V</b>) y pulsa <b>Conectar</b>. Si te sale un código QR, elige una captura o pégala.':'Haz una foto al código, o elige una captura de pantalla donde se vea. Si tienes el enlace, pégalo aquí abajo y pulsa <b>Conectar</b>.'}</li>
     </ol>
-    ${PCNAT?'':'<p class="txt">Si eres administrador y tienes la app <b>Mi servidor</b> en este móvil, es más fácil: en ella entra en <b>Servidor</b> → <b>Aparatos</b> y pulsa <b>Vincular MedLoM en este móvil</b>.</p>'}
+    ${PCNAT?'':'<p class="txt">Si eres administrador, es más fácil: en <b>Mi servidor</b>, en este móvil, entra en <b>Servidor</b> → <b>Aparatos</b> y pulsa <b>Vincular MedLoM en este móvil</b>.</p>'}
     ${PCNAT?'':`<div class="col"><span>${PCNAT?'Pega aquí el enlace de «Conectar MedLoM»':'Enlace para vincular'}</span><div class="row" style="gap:8px;align-items:stretch"><input type="text" id="scLink" placeholder="servidorcasa://vincular?…" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button type="button" class="btn ${PCNAT?'primary':'ghost'}" id="scLinkGo">Conectar</button></div></div>`}
     <p class="note" id="scMsg" hidden></p>
     <input type="file" id="scFile" accept="image/*" capture="environment" hidden><input type="file" id="scPick" accept="image/*" hidden>
@@ -4705,7 +4710,7 @@ window.__casaPend=async function(){
   if(!p)return;
   casaAsking=true;
   try{
-    const r=await dialog('¿Vincular el servidor privado?','La app «Mi servidor» de este móvil pide vincular MedLoM con tu servidor privado. MedLoM guardará tus fotos y proyectos en la carpeta «'+esc((SET.cloudFolder||'MedLoM').trim()||'MedLoM')+'» del servidor privado.'+(casaOn()?' Sustituirá al vínculo que ya tienes.':''),[{id:'y',label:'Vincular',kind:'primary'},{id:'n',label:'Cancelar'}]);
+    const r=await dialog('¿Vincular tu servidor privado?','Mi servidor, en este móvil, pide vincular MedLoM con tu servidor privado. MedLoM guardará tus fotos y proyectos en la carpeta «'+esc((SET.cloudFolder||'MedLoM').trim()||'MedLoM')+'» de tu servidor privado.'+(casaOn()?' Sustituirá al vínculo que ya tienes.':''),[{id:'y',label:'Vincular',kind:'primary'},{id:'n',label:'Cancelar'}]);
     if(r!=='y'){try{NATIVE.casaPendingClear()}catch(e){}toast('No se ha vinculado');return}
     toast('Vinculando…');
     const v=await jcall('casaPairPending');
@@ -4749,23 +4754,31 @@ async function syncPath(pv,manual){
     }
     /* upload local changes */
     const Q=EXQ[SET.expQuality]||EXQ.high;const made=new Set();
+    /* cada foto, su copia con medidas: si en un proyecto hay varias con el mismo nombre, «(2)», «(3)»… */
+    const dests=new Map(),usados=new Set();
+    for(const r of store.photos.filter(r=>!sampleIds.has(r.projectId)).sort((a,b)=>(a.created||0)-(b.created||0)||(a.id<b.id?-1:a.id>b.id?1:0))){
+      const base=folderOf(r.projectId&&!sampleIds.has(r.projectId)?r.projectId:null)+'/'+safe(r.name);let d=base+'.jpg';for(let n=2;usados.has(d.toLowerCase());n++)d=base+` (${n}).jpg`;usados.add(d.toLowerCase());dests.set(r.id,d)}
+    /* una foto que falla no corta la sincronización: se queda pendiente y el índice se escribe con lo que ha llegado */
+    let fallos=0,ultimo='';const fallo=e=>{if(e&&e.auth)throw e;fallos++;ultimo=(e&&e.message)||String(e)};
     for(const r of store.photos.slice()){
       if(sampleIds.has(r.projectId))continue;
       if(rec&&rec.id===r.id&&dirty())continue;
       await ready(r);if(!r.img)continue;
       const m=man.photos[r.id],ru=m?m.u:-1;
       if(m&&m.d&&(r.updated||0)<=ru)continue;
-      const dest=folderOf(r.projectId&&!sampleIds.has(r.projectId)?r.projectId:null)+'/'+safe(r.name)+'.jpg';
+      const dest=dests.get(r.id);
       const newer=!m||(r.updated||0)>ru,moved=m&&!m.d&&m.a!==dest&&(r.updated||0)===ru;
       if(!newer&&!moved)continue;
+      try{
       const imgRev=String(r.imgRev||0);
       if(!m||m.d||m.i!==imgRev)await pv.put(`${data}/f_${r.id}.jpg`,r.img);
       const dir=dest.slice(0,dest.lastIndexOf('/'));if(!made.has(dir)){await pv.mkdir(dir);made.add(dir)}
-      if(m&&m.a&&m.a!==dest)await pv.del(m.a).catch(()=>{});
+      if(m&&m.a&&m.a!==dest&&!usados.has(m.a.toLowerCase()))await pv.del(m.a).catch(()=>{});
       await pv.put(dest,await toBlob(await renderAnnotated(r,Q.max||3200),'image/jpeg',Q.q));
       const meta={id:r.id,name:r.name,projectId:r.projectId||null,created:r.created,updated:r.updated,w:r.w,h:r.h,objs:r.objs||[],calib:r.calib||null,imgRev:r.imgRev||0};
       await pv.put(`${data}/f_${r.id}.json`,JSON.stringify(meta));
       man.photos[r.id]={u:r.updated,a:dest,i:imgRev};
+      }catch(e){fallo(e)}
     }
     /* folders of deleted or renamed projects */
     for(const [id,name] of oldNames){const now=merged.get(id);if(!now||now.name!==name){const keep=[...made].some(d=>d===J(root,safe(name)));if(!keep)await pv.delDir(J(root,safe(name))).catch(()=>{})}}
@@ -4775,6 +4788,7 @@ async function syncPath(pv,manual){
       const l=store.photos.find(p=>p.id===id);
       if(m.d){if(l&&(l.updated||0)<=m.u&&!sampleIds.has(l.projectId)){await del('photos',id);store.photos=store.photos.filter(p=>p.id!==id);changed=true}continue}
       if(l&&(l.updated||0)>=m.u)continue;
+      try{
       const t=await pv.getText(`${data}/f_${id}.json`);if(!t)continue;
       const meta=JSON.parse(t);
       let img=l&&l.img;
@@ -4783,12 +4797,14 @@ async function syncPath(pv,manual){
       if(n.projectId&&!projById(n.projectId))n.projectId=null;
       n.thumb=await makeThumb(n);await put('photos',n);
       if(l)Object.assign(l,n);else store.photos.push(n);changed=true;
+      }catch(e){fallo(e)}
     }
     if(JSON.stringify(man)!==before)await pv.put(data+'/indice.json',JSON.stringify(man));
     tombsDone(pv.id,myTombs);
     SET[pv.set]={...(SET[pv.set]||{}),lastSync:Date.now()};saveSettings();
-    pv.busy=false;setPv(pv,'ok');
-    if(manual&&!SYNC_ALL)toast(pv.name+' al día');
+    pv.busy=false;
+    if(fallos){setPv(pv,'error',`${fallos===1?'1 foto pendiente':fallos+' fotos pendientes'}: ${ultimo}`);if(manual)toast(`${pv.name}: ${fallos===1?'1 foto no se ha podido sincronizar':fallos+' fotos no se han podido sincronizar'}. Se reintentará.`)}
+    else{setPv(pv,'ok');if(manual&&!SYNC_ALL)toast(pv.name+' al día')}
   }catch(e){
     pv.busy=false;
     if(e.auth){setPv(pv,'error','vuelve a conectar '+pv.name)}
