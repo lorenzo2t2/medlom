@@ -1,10 +1,10 @@
 {
- "versionCode": 163,
- "versionName": "0.66.6",
+ "versionCode": 164,
+ "versionName": "0.66.7",
  "apk": "MedLoM.apk",
- "size": 40042536,
- "sha256": "57ce6b971b03fa65c4f160321c7a4ae52e0bd9f01812f957701e47892ad3f177",
+ "size": 40042744,
+ "sha256": "3f4e185ee126f8e1e2fe15272a8049d2d0e6fdef14491d5718bc50d5266aef33",
  "notes": [
-  "Vincular el servidor privado pegando el enlace que da Conectar MedLoM (o Vincular un movil), sin necesidad de QR."
+  "Vincular el servidor privado: el campo para pegar el enlace sale arriba con su boton Conectar; se quitan solos los espacios y saltos de linea, y en Windows Ctrl+V pega el enlace en cualquier parte de la ventana."
  ]
 }
