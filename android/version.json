@@ -1,10 +1,10 @@
 {
- "versionCode": 160,
- "versionName": "0.66.3",
+ "versionCode": 161,
+ "versionName": "0.66.4",
  "apk": "MedLoM.apk",
- "size": 40042056,
- "sha256": "63f5a1c282109a991307350654daa9707fce707cc0d756ecee8d88760cab1498",
+ "size": 40042070,
+ "sha256": "b2fc4a9d89af0e9a901ed226028d7d4b425ec377dda863dd8107d3317cb9706c",
  "notes": [
-  "Las instrucciones para vincular nombran el boton nuevo Conectar MedLoM del Servidor privado."
+  "Android: para vincular, vuelve a indicar Vincular un movil, o Vincular MedLoM en este movil en Mi servidor (Servidor, Aparatos). Conectar MedLoM es solo para Windows."
  ]
 }
