@@ -1,10 +1,10 @@
 {
- "versionCode": 159,
- "versionName": "0.66.2",
+ "versionCode": 160,
+ "versionName": "0.66.3",
  "apk": "MedLoM.apk",
- "size": 40042037,
- "sha256": "a9535d4026baea607cffda902da1543c15b17728067168cbe4659f82a9de9c87",
+ "size": 40042056,
+ "sha256": "63f5a1c282109a991307350654daa9707fce707cc0d756ecee8d88760cab1498",
  "notes": [
-  "El servidor de casa ahora se llama \"servidor privado\" en toda la app (Android, Windows y web)."
+  "Las instrucciones para vincular nombran el boton nuevo Conectar MedLoM del Servidor privado."
  ]
 }

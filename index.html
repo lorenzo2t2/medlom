@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.66.2";</script>
+<script>window.MEDLOM_PWA=1;window.MEDLOM_VER="0.66.3";</script>
 </head><body>
 <title>MedLoM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4659,10 +4659,10 @@ function openCasaConnect(){
     <p class="txt">MedLoM guardará tus fotos y proyectos en tu servidor privado, en la carpeta «${esc((SET.cloudFolder||'MedLoM').trim()||'MedLoM')}». Desde ahí también entran en la copia del router.</p>
     <ol class="steps">
       <li>${PCNAT?'Conecta este ordenador a la <b>red de casa</b> (wifi o cable).':'Conecta este móvil al <b>wifi de casa</b>.'}</li>
-      <li>En «Mi servidor», pulsa <b>Vincular un móvil</b>: saldrá un código QR.</li>
+      <li>${PCNAT?'En el ordenador del servidor, abre <b>Servidor privado</b> → Ajustes y pulsa <b>Conectar MedLoM</b>: saldrá un código QR.':'En <b>Servidor privado</b>, pulsa <b>Conectar MedLoM</b> (o <b>Vincular un móvil</b>): saldrá un código QR.'}</li>
       <li>${PCNAT?'Haz una foto o una captura del código y elígela aquí, o pégala con <b>Ctrl+V</b>.':'Haz una foto al código, o elige una captura de pantalla donde se vea.'}</li>
     </ol>
-    <p class="txt">Si eres administrador y tienes la app <b>Mi servidor</b> en este móvil, es más fácil: en ella entra en <b>Administrar</b> y pulsa <b>Vincular MedLoM en este móvil</b>.</p>
+    ${PCNAT?'':'<p class="txt">Si eres administrador y tienes la app <b>Mi servidor</b> en este móvil, es más fácil: en ella entra en <b>Administrar</b> y pulsa <b>Vincular MedLoM en este móvil</b>.</p>'}
     <p class="note" id="scMsg" hidden></p>
     <input type="file" id="scFile" accept="image/*" capture="environment" hidden><input type="file" id="scPick" accept="image/*" hidden>
     <div class="row"><button type="button" class="btn ghost" data-c>Cancelar</button><button type="button" class="btn ${PCNAT?'primary':'ghost'}" id="scImg">Elegir imagen</button><button type="button" class="btn primary" id="scGo"${PCNAT?' hidden':''}>Hacer foto del código</button></div></div>`);
