@@ -1,12 +1,10 @@
 {
- "versionCode": 158,
- "versionName": "0.66.1",
+ "versionCode": 159,
+ "versionName": "0.66.2",
  "apk": "MedLoM.apk",
- "size": 40042130,
- "sha256": "6d6bf906d880ed72b0064afd6927f7b761a28887a907e24728a6134d711fcaa9",
+ "size": 40042037,
+ "sha256": "a9535d4026baea607cffda902da1543c15b17728067168cbe4659f82a9de9c87",
  "notes": [
-  "Nuevo: MedLoM para Windows, una app de escritorio con todo MedLoM y el servidor de casa (la tablet con Mi servidor) como nube.",
-  "En Windows se vincula eligiendo una foto o captura del QR de Vincular un movil, o pegandola con Ctrl+V. Conexion cifrada y solo con tu tablet.",
-  "En Ajustes, Nube y sincronizacion nombra todas las nubes disponibles."
+  "El servidor de casa ahora se llama \"servidor privado\" en toda la app (Android, Windows y web)."
  ]
 }
